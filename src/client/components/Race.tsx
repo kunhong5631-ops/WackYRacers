@@ -9,7 +9,7 @@ import { net, type View } from '../net';
 import { Board, TileKey } from './Board';
 import { TileIcon } from '../tileArt';
 import { TopBar } from './Draft';
-import { Die, Modal, PlayerDot, Portrait } from './ui';
+import { Die, Modal, PlayerDot, Portrait, plain } from './ui';
 
 type RollExtra = { power?: boolean; target?: RacerId; guess?: 'even' | 'odd' };
 
@@ -82,7 +82,7 @@ function PowerCard({ p, me, children }: { p: NonNullable<Extract<Pending, { kind
   return (
     <div className={clsx('rounded-xl border-[3px] border-ink p-2.5', p.ok ? 'bg-white' : 'bg-white/60')}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-display text-lg leading-none text-grape">⚡ {def.power}</span>
+        <span className="font-display text-lg leading-none text-grape">{def.power}</span>
         {me.id === 'cam' && p.ability !== 'cam' && <span className="chip bg-teal py-0 text-[10px] text-white">copied from {def.name}</span>}
         <span className="ml-auto">{p.uses === null ? <span className="text-[11px] font-extrabold text-ink/55">no limit</span> : <UsePips left={p.uses} total={total} />}</span>
       </div>
@@ -109,7 +109,7 @@ function TurnControls({ p, s }: { p: Extract<Pending, { kind: 'turn' }>; s: Game
     <div className="flex flex-col gap-2.5">
       {p.route && (
         <div className="rounded-xl border-[3px] border-ink bg-white p-2">
-          <div className="mb-1.5 text-xs font-extrabold tracking-wide text-ink/60 uppercase">🔀 Route at the fork</div>
+          <div className="mb-1.5 text-xs font-extrabold tracking-wide text-ink/60 uppercase">Route at the fork</div>
           <div className="grid grid-cols-2 gap-2">
             {(['main', 'alt'] as Lane[]).map((l) => (
               <button key={l} onClick={() => setRoute(l)}
@@ -127,7 +127,7 @@ function TurnControls({ p, s }: { p: Extract<Pending, { kind: 'turn' }>; s: Game
         </div>
       ))}
       {p.reroll && (
-        <div className="rounded-xl border-[3px] border-ink bg-peach/50 px-3 py-1.5 text-sm font-bold">🔥 Campfire: you can reroll this die once if you don&apos;t like it.</div>
+        <div className="rounded-xl border-[3px] border-ink bg-peach/50 px-3 py-1.5 text-sm font-bold">Campfire: you can reroll this die once if you don&apos;t like it.</div>
       )}
 
       {o && !p.uncurl && (
@@ -206,7 +206,7 @@ function BoostControls({ p, me }: { p: Extract<Pending, { kind: 'boost' }>; me: 
 function StashControls({ p }: { p: Extract<Pending, { kind: 'stash' }> }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-center font-display text-xl">🐹 Rolled {p.roll}: move {p.amount}. Stash some?</div>
+      <div className="text-center font-display text-xl">Rolled {p.roll}: move {p.amount}. Stash some?</div>
       <div className="grid grid-cols-2 gap-2">
         {Array.from({ length: p.max + 1 }, (_, n) => (
           <button key={n} className={n === 0 ? 'btn-tomato text-base' : 'btn-plain text-base'} onClick={() => net.act({ type: 'stash', n })}>
@@ -221,7 +221,7 @@ function StashControls({ p }: { p: Extract<Pending, { kind: 'stash' }> }) {
 function RerollControls({ p }: { p: Extract<Pending, { kind: 'reroll' }> }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="font-display text-xl">🔥 Campfire reroll?</div>
+      <div className="font-display text-xl">Campfire reroll?</div>
       <Die value={p.roll} size={60} />
       <div className="grid w-full grid-cols-2 gap-2">
         <button className="btn-grass text-lg" onClick={() => net.act({ type: 'reroll', again: false })}>Keep the {p.roll}</button>
@@ -257,7 +257,7 @@ function BetControls({ p, s }: { p: Extract<Pending, { kind: 'bet' }>; s: GameSt
   return (
     <div className="flex flex-col gap-2">
       <div className="text-center font-display text-xl">
-        🐦‍⬛ Side Bet: will {next ? RACER_BY_ID[next.id].name : 'the next racer'} roll higher or lower than {p.value}?
+        Side Bet: will {next ? RACER_BY_ID[next.id].name : 'the next racer'} roll higher or lower than {p.value}?
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button className="btn-grass text-xl" onClick={() => net.act({ type: 'bet', call: 'higher' })}>HIGHER</button>
@@ -296,7 +296,7 @@ function ActionPanel({ s, v }: { s: GameState; v: View }) {
     <Section id="turn" title={header} forceOpen={!!mine} className={clsx('shrink-0 lg:max-h-[64%]', mine ? 'bg-sun' : 'bg-cream')} bodyClassName="overflow-y-auto">
       {current && ability && !mine && (
         <p className="mb-3 rounded-lg bg-white/70 p-2 text-[13px] font-semibold leading-snug">
-          <b>⚡ {RACER_BY_ID[ability].power}</b> ({current.uses > 0 || RACER_BY_ID[ability].uses === null ? `${RACER_BY_ID[ability].uses === null && current.id !== 'cam' ? 'no limit' : `${current.uses} left`}` : 'used up'}): {RACER_BY_ID[ability].text}
+          <b>{RACER_BY_ID[ability].power}</b> ({current.uses > 0 || RACER_BY_ID[ability].uses === null ? `${RACER_BY_ID[ability].uses === null && current.id !== 'cam' ? 'no limit' : `${current.uses} left`}` : 'used up'}): {RACER_BY_ID[ability].text}
         </p>
       )}
       {current && ability && RACER_BY_ID[ability].trait && (
@@ -305,7 +305,7 @@ function ActionPanel({ s, v }: { s: GameState; v: View }) {
         </p>
       )}
       {current && !ability && (
-        <p className="mb-3 rounded-lg bg-sky/25 p-2 text-[13px] font-bold leading-snug">🌨️ Frozen by a Blizzard Gust: no power until the end of this turn.</p>
+        <p className="mb-3 rounded-lg bg-sky/25 p-2 text-[13px] font-bold leading-snug">Frozen by a Blizzard Gust: no power until the end of this turn.</p>
       )}
       {mine && p.kind === 'turn' && <TurnControls key={race.turnNo} p={p} s={s} />}
       {mine && p.kind === 'stash' && <StashControls p={p} />}
@@ -325,8 +325,8 @@ function ActionPanel({ s, v }: { s: GameState; v: View }) {
       )}
       {!mine && !v.animating && p && (
         <div className="flex items-center gap-2 font-bold text-ink/70">
-          <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.6, ease: 'linear' }}>🎲</motion.span>
-          Waiting for {owner?.name}{owner?.isBot ? ' 🤖' : ''}…
+          <motion.span aria-hidden animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }} className="h-4 w-4 rounded-full border-[3px] border-ink/20 border-t-ink/70" />
+          Waiting for {owner?.name}…
         </div>
       )}
     </Section>
@@ -399,7 +399,7 @@ function Log({ s }: { s: GameState }) {
         {lines.map((l) => (
           <div key={l.id} className={clsx('rounded-md px-1.5 py-0.5',
             l.tone === 'big' && 'bg-sun/50 font-extrabold', l.tone === 'bad' && 'text-tomato', l.tone === 'power' && 'text-grape', l.tone === 'good' && 'text-[#3c8f33]')}>
-            {l.text}
+            {plain(l.text)}
           </div>
         ))}
       </div>
@@ -415,7 +415,7 @@ function RaceEnd({ s, v }: { s: GameState; v: View }) {
     <Modal open>
       <div className="text-center">
         <div className="font-display text-lg text-ink/60">RACE {s.raceNum + 1} RESULTS</div>
-        <h2 className="mb-5 font-display text-4xl">Photo finish! 📸</h2>
+        <h2 className="mb-5 font-display text-4xl">Photo finish!</h2>
         <div className="mb-6 flex items-end justify-center gap-4">
           {res?.podium.slice().sort((a, b) => b.place - a.place).map((p) => {
             const owner = s.players.find((x) => x.id === p.owner)!;
@@ -425,7 +425,7 @@ function RaceEnd({ s, v }: { s: GameState; v: View }) {
                 <div className="font-display text-xl">{RACER_BY_ID[p.racer].name}</div>
                 <div className="text-sm font-bold text-ink/60">{owner.name}</div>
                 <div className={clsx('grid w-28 place-items-center rounded-t-xl border-[3px] border-b-0 border-ink font-display text-3xl', p.place === 1 ? 'h-24 bg-sun' : 'h-16 bg-[#d9dde8]')}>
-                  {p.place === 1 ? '🥇' : '🥈'}
+                  {p.place === 1 ? '1st' : '2nd'}
                   <span className="text-lg">+{p.pts}</span>
                 </div>
               </motion.div>

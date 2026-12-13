@@ -32,13 +32,12 @@ import {
   type RacerId,
 } from "../../shared/racers";
 
-const ARCHETYPE_ICON = {
-  Disruptor: "💥",
-  Speedster: "⚡",
-  "Catch-Up": "🧲",
-  Defensive: "🛡️",
-  "Rule-Bender": "🌀",
-} as const;
+/**
+ * Narration from the server opens with emoji (the sound effects key off them); on screen they only
+ * repeat the words, so they're stripped for display.
+ */
+export const plain = (text: string) =>
+  text.replace(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?/gu, '').replace(/\s{2,}/g, ' ').replace(/\s+([!?.,:])/g, '$1').trim();
 
 export function Portrait({
   id,
@@ -171,7 +170,7 @@ export function RacerCard({
             large ? "text-sm" : "text-xs",
           )}
         >
-          {ARCHETYPE_ICON[r.archetype]} {r.archetype}
+          {r.archetype}
         </span>
         {badge && <div className="absolute right-2 bottom-2">{badge}</div>}
       </div>
@@ -202,7 +201,7 @@ export function RacerCard({
             <div className="mt-1 rounded-xl border-[3px] border-ink bg-white p-3 shadow-pop-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-display text-2xl text-tomato">
-                  ⚡ {r.power}
+                  {r.power}
                 </span>
                 <PowerTags r={r} />
               </div>
@@ -224,7 +223,7 @@ export function RacerCard({
                 compact ? "text-sm" : "text-base",
               )}
             >
-              ⚡ {r.power} <PowerTags r={r} small />
+              {r.power} <PowerTags r={r} small />
             </div>
             <p
               className={clsx(
@@ -248,7 +247,7 @@ export function RacerCard({
         )}
         {large && (
           <p className="text-sm font-semibold text-ink/60">
-            {ARCHETYPE_ICON[r.archetype]} <b>{r.archetype}:</b>{" "}
+            <b>{r.archetype}:</b>{" "}
             {ARCHETYPE_INFO[r.archetype]}
           </p>
         )}

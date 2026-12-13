@@ -46,16 +46,16 @@ function MapCard({ m, s, mine, canVote, i }: { m: MapDef; s: GameState; mine: bo
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <div className="font-display text-2xl leading-none">{m.emoji} {m.name}</div>
+            <div className="font-display text-2xl leading-none">{m.name}</div>
             <div className="text-sm font-bold text-tomato">{m.pace}</div>
           </div>
-          {mine && <span className="chip shrink-0 bg-sun text-xs">✓ Your vote</span>}
+          {mine && <span className="chip shrink-0 bg-sun text-xs">Your vote</span>}
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs font-extrabold">
           <span className="chip bg-paper py-0">{m.theme}</span>
           <span className={clsx('chip py-0', m.size === 'Small' ? 'bg-turf' : m.size === 'Medium' ? 'bg-sky text-white' : 'bg-grape text-white')}>{m.size} · {m.alt ? `${m.finish - (m.alt.to - m.alt.from - m.alt.len - 1)}–${m.finish}` : m.finish} spaces</span>
-          {m.alt && <span className="chip bg-peach py-0">🔀 {m.alt.name}</span>}
-          {m.crossing && <span className="chip bg-bubble py-0">✖️ Figure-eight</span>}
+          {m.alt && <span className="chip bg-peach py-0">{m.alt.name}</span>}
+          {m.crossing && <span className="chip bg-bubble py-0">Figure-eight</span>}
         </div>
         <p className="text-[13px] leading-snug font-semibold text-ink/75">{m.blurb}</p>
         {m.id !== 'classic' && (
@@ -112,7 +112,7 @@ export function Vote({ s, you }: { s: GameState; you: string | null }) {
             <span className="text-6xl">🎲</span>
             <span className="font-display text-3xl">Surprise me!</span>
             <span className="font-semibold text-white/85">If this wins, a random map is picked.</span>
-            {mine === 'random' && <span className="chip bg-sun text-ink">✓ Your vote</span>}
+            {mine === 'random' && <span className="chip bg-sun text-ink">Your vote</span>}
             <Voters s={s} choice="random" />
           </motion.button>
         </div>

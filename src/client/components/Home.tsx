@@ -95,17 +95,17 @@ export function Home({ connected }: { connected: boolean }) {
           <h2 className="font-display text-3xl">How it works</h2>
           <ol className="flex flex-col gap-2 font-semibold">
             <li>
-              🃏 <b>Snake-draft</b> a team of 2–4 wacky racers.
+              <b>Snake-draft</b> a team of 2–4 wacky racers.
             </li>
             <li>
-              🏃 Send one racer into each race: <b>one race per racer</b>.
+              Send one racer into each race: <b>one race per racer</b>.
             </li>
             <li>
-              🎲 Roll a dice for your <b>main move</b>, while powers break every
+              Roll a dice for your <b>main move</b>, while powers break every
               rule.
             </li>
             <li>
-              🏆 1st and 2nd across the line score points. Later races pay more!
+              1st and 2nd across the line score points. Later races pay more!
             </li>
           </ol>
           <div className="mt-auto flex flex-wrap gap-3 pt-2">
@@ -190,7 +190,7 @@ export function Rules() {
         <table className="w-full text-center text-sm">
           <thead className="bg-sun font-display">
             <tr>
-              <th className="py-1">Race</th>
+              <th className="py-1">Race · 1st / 2nd pts</th>
               <th>2 races</th>
               <th>3 races</th>
               <th>4 races</th>
@@ -201,7 +201,7 @@ export function Rules() {
               <tr key={i} className="border-t-2 border-ink/10">
                 <td className="py-1">{i + 1}</td>
                 {[2, 3, 4].map((n) => (
-                  <td key={n}>{i < n ? `🥇 ${goldFor(n, i)} · 🥈 ${silverFor(n, i)}` : ''}</td>
+                  <td key={n}>{i < n ? `${goldFor(n, i)} / ${silverFor(n, i)}` : ''}</td>
                 ))}
               </tr>
             ))}

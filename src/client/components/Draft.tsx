@@ -37,11 +37,11 @@ export function TopBar({
             title={`${MAP_BY_ID[s.map].blurb} · click for the track key`}
             onClick={onMap}
           >
-            {MAP_BY_ID[s.map].emoji} {MAP_BY_ID[s.map].name} <span className="text-ink/50">· Track key</span>
+            {MAP_BY_ID[s.map].name} <span className="text-ink/50">· Track key</span>
           </button>
         ) : (
           <span className="chip shrink-0 bg-white text-sm" title={MAP_BY_ID[s.map].blurb}>
-            {MAP_BY_ID[s.map].emoji} {MAP_BY_ID[s.map].name}
+            {MAP_BY_ID[s.map].name}
           </span>
         ))}
         <div className="scrollbar-none ml-auto flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 py-0.5">
@@ -96,15 +96,14 @@ function Hand({ p, you, s }: { p: Player; you: string | null; s: GameState }) {
       <div className="flex items-center gap-2">
         <PlayerDot color={p.color} size={16} />
         <span className="font-display text-lg">{p.name}</span>
-        {p.isBot && <span className="text-sm">🤖</span>}
-        {s.phase === "choose" && (
+                {s.phase === "choose" && (
           <span
             className={clsx(
               "chip ml-auto",
               choice ? "bg-grass text-white" : "bg-paper",
             )}
           >
-            {choice ? "Ready ✓" : "Choosing…"}
+            {choice ? "Ready" : "Choosing…"}
           </span>
         )}
       </div>
@@ -238,7 +237,7 @@ function MapReveal({ s }: { s: GameState }) {
           The votes are in!
         </div>
         <h2 className="font-display text-4xl sm:text-5xl">
-          {m.emoji} {m.name}
+          {m.name}
         </h2>
         <p className="font-bold text-tomato">{m.pace}</p>
         <div className="w-full max-w-4xl overflow-hidden rounded-2xl border-[3px] border-ink">
@@ -252,8 +251,8 @@ function MapReveal({ s }: { s: GameState }) {
                 className={clsx("chip", c === v.winner ? "bg-sun" : "bg-white")}
               >
                 {c === "random"
-                  ? "🎲 Surprise me"
-                  : `${MAP_BY_ID[c as keyof typeof MAP_BY_ID].emoji} ${MAP_BY_ID[c as keyof typeof MAP_BY_ID].name}`}
+                  ? "Surprise me"
+                  : MAP_BY_ID[c as keyof typeof MAP_BY_ID].name}
                 : {n}
               </span>
             ))
@@ -286,14 +285,14 @@ export function Choose({ s, you }: { s: GameState; you: string | null }) {
           </h1>
           <div className="flex flex-wrap justify-center gap-2 font-bold">
             <span className="chip bg-white text-sm">
-              {map.emoji} {raceTitle(s.map, s.raceNum)} · {map.size} (
+              {raceTitle(s.map, s.raceNum)} · {map.size} (
               {map.finish} spaces)
             </span>
             <span className="chip bg-sun text-sm">
-              🥇 {goldFor(s.races, s.raceNum)} pts
+              1st: {goldFor(s.races, s.raceNum)} pts
             </span>
             <span className="chip bg-white text-sm">
-              🥈 {silverFor(s.races, s.raceNum)} pts
+              2nd: {silverFor(s.races, s.raceNum)} pts
             </span>
           </div>
           <p className="font-semibold text-ink/60">
@@ -314,7 +313,7 @@ export function Choose({ s, you }: { s: GameState; you: string | null }) {
             <TileKey mapId={s.map} tiles={tiles} />
             {map.alt && (
               <p className="mt-2 text-[13px] font-semibold text-ink/70">
-                🔀 <b>{map.alt.name}</b>:{" "}
+                <b>{map.alt.name}</b>:{" "}
                 {map.alt.startOnly
                   ? `start a move on space ${map.alt.from} to take this ${map.alt.len}-space shortcut (saves ${map.alt.to - map.alt.from - map.alt.len - 1}).`
                   : `at space ${map.alt.from}, choose it over the ${map.alt.mainName} (${map.alt.to - map.alt.from - map.alt.len - 1} spaces shorter).`}
@@ -322,7 +321,7 @@ export function Choose({ s, you }: { s: GameState; you: string | null }) {
             )}
             {map.crossing && (
               <p className="mt-2 text-[13px] font-semibold text-ink/70">
-                ✖️ Spaces {map.crossing[0]} and {map.crossing[1]} are the same
+                Spaces {map.crossing[0]} and {map.crossing[1]} are the same
                 crossing: racers on either meet there.
               </p>
             )}

@@ -104,7 +104,10 @@ async function pump() {
     const before = view.state;
     const live = queue.length === 0 && !document.hidden;
     if (live) stateSounds(before, p.state, p.you);
-    if (p.state.race && before && before.code === p.state.code && before.race?.num !== p.state.race.num) set({ countdown: view.countdown + 1 });
+    if (p.state.race && before?.race?.num !== p.state.race.num) {
+      // A new race: drop the last race's power effect, banner and dice so they don't replay on the new board.
+      set({ fx: null, banner: null, dice: null, frame: null, ...(before && before.code === p.state.code ? { countdown: view.countdown + 1 } : {}) });
+    }
     if (p.frames.length && p.state.race) {
       set({ state: p.state, you: p.you, animating: true });
       let prev: Frame | null = view.frame ?? view.banner;

@@ -97,9 +97,11 @@ function Particles({ emoji, style }: { emoji: string; style: Style }) {
 
 /** The big effect in the middle of the board when a power goes off. */
 export function PowerFx({ fx }: { fx: (NonNullable<Frame['fx']> & { key: number }) | null }) {
-  const [shown, setShown] = useState(fx);
+  // Only play effects that arrive while this board is up, never one left over from before it opened.
+  const [seen] = useState(fx?.key ?? 0);
+  const [shown, setShown] = useState<typeof fx>(null);
   useEffect(() => {
-    if (!fx) return;
+    if (!fx || fx.key <= seen) return;
     setShown(fx);
     const t = setTimeout(() => setShown(null), fx.trait ? 1300 : 1850);
     return () => clearTimeout(t);

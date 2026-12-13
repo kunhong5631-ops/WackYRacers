@@ -77,8 +77,8 @@ export function Lobby({ s, you }: { s: GameState; you: string | null }) {
                 <>
                   <PlayerDot color={p.color} size={20} />
                   <span className="font-display text-xl">{p.name}</span>
-                  {p.id === s.hostId && <span className="chip bg-sun">👑 Host</span>}
-                  {p.isBot && <span className="chip bg-grape text-white">🤖 Bot</span>}
+                  {p.id === s.hostId && <span className="chip bg-sun">Host</span>}
+                  {p.isBot && <span className="chip bg-grape text-white">Bot</span>}
                   {p.id === you && <span className="chip bg-grass text-white">You</span>}
                   {isHost && p.id !== s.hostId && (
                     <button className="ml-auto text-sm font-extrabold text-tomato hover:underline" onClick={() => net.host({ type: 'removePlayer', playerId: p.id })}>

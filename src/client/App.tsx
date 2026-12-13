@@ -9,7 +9,7 @@ import { GameOver, Race } from './components/Race';
 import { Gallery } from './components/Gallery';
 import { MAP_BY_ID } from '../shared/maps';
 import { music } from './music';
-import { MusicControl } from './components/ui';
+import { MusicControl, plain } from './components/ui';
 
 export function App() {
   const v = useView();
@@ -55,7 +55,7 @@ export function App() {
             initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
             className="panel fixed bottom-5 left-1/2 z-[60] -translate-x-1/2 bg-ink px-5 py-3 font-bold text-white"
           >
-            {v.toast.text}
+            {plain(v.toast.text)}
           </motion.div>
         )}
       </AnimatePresence>

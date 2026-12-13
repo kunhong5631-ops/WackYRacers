@@ -9,7 +9,7 @@ import { H, TITLE_BOX, W, artFor, drawnCells, locId, svgPath, type Box, type Cel
 import { MAP_ART, POOL_COLOR, POOL_TINT, TileGlyph, TileIcon } from '../tileArt';
 import { SceneFrame, Scenery } from './Scenery';
 import { PowerFx } from './PowerFx';
-import { Die } from './ui';
+import { Die, plain } from './ui';
 import type { View } from '../net';
 
 const INK = '#2a2233';
@@ -436,13 +436,13 @@ export function Board({ s, v }: { s: GameState; v: View }) {
                   banner.tone === 'bad' ? 'bg-bubble' : banner.tone === 'good' ? 'bg-turf' : banner.tone === 'power' ? 'bg-grape text-white' : banner.tone === 'big' ? 'bg-sun' : 'bg-white',
                 )}
               >
-                {banner.text}
+                {plain(banner.text)}
               </motion.div>
             )}
           </AnimatePresence>
-          {race.remix && <div className="chip bg-grape text-white">🎧 REMIX ACTIVE</div>}
-          {race.jinx && <div className="chip bg-grass text-white">🍀 JINXED: −2</div>}
-          {race.limit && <div className="chip bg-sky text-white">⚖️ SPEED LIMIT 3</div>}
+          {race.remix && <div className="chip bg-grape text-white">REMIX ACTIVE</div>}
+          {race.jinx && <div className="chip bg-grass text-white">JINXED: −2</div>}
+          {race.limit && <div className="chip bg-sky text-white">SPEED LIMIT 3</div>}
         </Hud>
         <PowerFx fx={v.fx} />
       </TrackView>
