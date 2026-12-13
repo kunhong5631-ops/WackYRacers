@@ -1,0 +1,22 @@
+# Tile pictures
+
+Drop a picture named after the tile into this folder (`<tileKind>.png`, `.webp`, `.jpg` or `.svg`)
+and the board, the track key and the vote cards use it automatically. A square image with a
+transparent background works best (about 256 × 256).
+
+The pictures here were cut out of the reference map art. Replace any of them by saving a new file with the same name.
+
+Tiles that still show a placeholder (no picture yet):
+
+| Map | File names |
+|---|---|
+| Zero-G Asteroid Belt | `solar.png`, `airlock.png`, `starShard.png` |
+| Avalanche Ridge | `snow.png`, `blizzard.png`, `zipLine.png` |
+| Chaos Kitchen Counter | `pepper.png` |
+| Coral Reef Rapids | `bubble.png` |
+| Clockwork Carnival | `funhouse.png` |
+
+Every tile's file name is its key in `TILE_INFO` (src/shared/maps.ts).
+Ash, rock, star and arrow are drawn by the game itself.
+
+Preview your pictures on every board at http://localhost:5173/?gallery (dev server only).

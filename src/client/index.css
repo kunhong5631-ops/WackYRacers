@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Lilita One", "Trebuchet MS", system-ui, sans-serif;
+  --font-sans: "Nunito", ui-rounded, system-ui, sans-serif;
+  --color-ink: #23203a;
+  --color-paper: #fdf6e3;
+  --color-cream: #fffaf0;
+  --color-sun: #ffc94a;
+  --color-tomato: #ef5b4c;
+  --color-grass: #6cbf62;
+  --color-sky: #5aa0e0;
+  --color-grape: #9b7ad8;
+  --color-peach: #f39c4a;
+  --color-bubble: #f48a9b;
+  --color-teal: #4fc0b6;
+  --color-turf: #8fd16f;
+  --color-dirt: #e7c48e;
+  --shadow-pop: 4px 4px 0 0 #23203a;
+  --shadow-pop-sm: 2px 2px 0 0 #23203a;
+  --shadow-pop-lg: 7px 7px 0 0 #23203a;
+}
+
+@layer base {
+  html, body, #root { min-height: 100%; }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgb(35 32 58 / 0.09) 1.2px, transparent 0);
+    background-size: 22px 22px;
+  }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@utility panel { @apply rounded-2xl border-[3px] border-ink bg-cream shadow-pop; }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border-[3px] border-ink px-4 py-2
+    font-display text-lg tracking-wide shadow-pop transition-all duration-100 select-none
+    hover:-translate-y-0.5 hover:shadow-pop-lg active:translate-x-[3px] active:translate-y-[3px] active:shadow-none
+    disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-pop;
+}
+@utility btn-sun { @apply btn bg-sun; }
+@utility btn-tomato { @apply btn bg-tomato text-white; }
+@utility btn-sky { @apply btn bg-sky text-white; }
+@utility btn-grass { @apply btn bg-grass text-white; }
+@utility btn-grape { @apply btn bg-grape text-white; }
+@utility btn-plain { @apply btn bg-cream; }
+@utility input {
+  @apply w-full rounded-xl border-[3px] border-ink bg-white px-4 py-2.5 text-lg font-bold shadow-pop-sm
+    outline-none placeholder:text-ink/35 focus:ring-4 focus:ring-sun/60;
+}
+@utility chip { @apply inline-flex items-center gap-1 rounded-full border-2 border-ink px-2 py-0.5 text-xs font-extrabold; }
+@utility title-stroke {
+  -webkit-text-stroke: 3px #23203a;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #23203a;
+}
+
+.checkered {
+  background-image:
+    linear-gradient(45deg, #23203a 25%, transparent 25%, transparent 75%, #23203a 75%),
+    linear-gradient(45deg, #23203a 25%, transparent 25%, transparent 75%, #23203a 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 6px 6px;
+  background-color: #fff;
+}
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.animate-marquee { animation: marquee 40s linear infinite; }
+@keyframes wobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.animate-wobble { animation: wobble 2.4s ease-in-out infinite; }
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: #23203a33 transparent; }
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
