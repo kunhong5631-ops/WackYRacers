@@ -131,8 +131,8 @@ export type Pending =
       items: ItemOffer[];
     }
   | { kind: 'espresso'; racer: RacerId; owner: string; dice: [number, number]; bonus: number }
-  /** Campfire: keep or reroll the die. */
-  | { kind: 'reroll'; racer: RacerId; owner: string; roll: number; bonus: number; tripAfter: boolean; cashing: boolean; guess: 'even' | 'odd' | null; shake: boolean; spicy: boolean }
+  /** Campfire: keep or reroll the die. The rest is whatever the racer switched on before rolling (Strike's bowl, Domino's slide…). */
+  | { kind: 'reroll'; racer: RacerId; owner: string; roll: number; bonus: number; tripAfter: boolean; cashing: boolean; guess: 'even' | 'odd' | null; shake: boolean; spicy: boolean; striking: boolean; sliding: boolean }
   /** A map tile that asks for a decision (Hot Stovetop, Prize Wheel, Toll Booth). */
   | { kind: 'tile'; racer: RacerId; owner: string; tile: 'stovetop' | 'prize' | 'toll'; canPay: boolean }
   /** A power that can be used after seeing the die (Shelby, Pop, Stretch, Pins). */
