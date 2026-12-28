@@ -22,7 +22,7 @@ export interface ItemInfo {
 export const ITEMS: Record<ItemId, ItemInfo> = {
   skates: { name: 'Rocket Skates', emoji: '🛼', text: '+3 to your next roll.', weight: () => 3 },
   peel: { name: 'Banana Peel', emoji: '🍌', text: 'Drop it on your space. The next racer to pass over it loses 2 movement, or trips if they stop on it.', weight: (b) => 4 - 3 * b },
-  shield: { name: 'Bubble Shield', emoji: '🛡️', text: 'Blocks the next thing that would trip you or knock you back.', weight: (b) => 3 - 1.5 * b },
+  shield: { name: 'Bubble Shield', emoji: '🛡️', text: 'Pops to block the next item, trip or knock-back that hits you.', weight: (b) => 3 - 1.5 * b },
   firework: { name: 'Homing Firework', emoji: '🧨', text: 'Knocks the nearest racer ahead of you 3 back.', weight: (b) => (b > 0 ? 3 : 0) },
   storm: { name: 'Storm Cloud', emoji: '🌩️', text: 'Every racer ahead of you is knocked 2 back.', weight: (b) => 2 * b },
   wand: { name: 'Swap Wand', emoji: '🪄', text: 'Swap places with the nearest racer ahead, up to 8 spaces away.', weight: (b) => 2 * b },

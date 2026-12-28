@@ -348,8 +348,13 @@ function move(ctx: Ctx, r: RaceRacer, delta: number, o: MoveOpts = {}) {
         }
         if (race.peels.includes(k) && !fl && steps > 0) {
           race.peels = race.peels.filter((x) => x !== k);
-          steps = Math.max(0, steps - 2);
-          notes.push('🍌 Skids on a Banana Peel (−2)!');
+          if (r.shield) {
+            r.shield = false;
+            notes.push('🛡️ POP! The Bubble Shield blocks a Banana Peel.');
+          } else {
+            steps = Math.max(0, steps - 2);
+            notes.push('🍌 Skids on a Banana Peel (−2)!');
+          }
         }
         if (kind === 'gravity' && steps > 0) { steps--; notes.push('Heavy gravity −1.'); }
         if (kind === 'stalactite' && t!.used && !fl && !t!.by?.includes(r.id) && steps > 0) { steps--; notes.push('Climbs the boulder (−1).'); }
@@ -1163,6 +1168,7 @@ function useItem(ctx: Ctx, r: RaceRacer, a: Extract<Action, { type: 'item' }>) {
     case 'wand': {
       const t = wandTarget(race, r)!;
       say(`${L} waves the Swap Wand at ${label(race, t)}.`);
+      if (shielded(ctx, t, 'the swap')) break;
       const from = locOf(r);
       r.pos = t.pos; r.lane = t.lane;
       t.pos = from.pos; t.lane = from.lane;
@@ -1172,8 +1178,9 @@ function useItem(ctx: Ctx, r: RaceRacer, a: Extract<Action, { type: 'item' }>) {
     }
     case 'ghost': {
       const t = race.racers.find((x) => x.id === a.target)!;
-      const [loot] = t.items.splice(Math.floor(ctx.rng() * t.items.length), 1);
       say(`${L} sends a Sneaky Ghost after ${label(race, t)}.`);
+      if (shielded(ctx, t, 'the ghost')) break;
+      const [loot] = t.items.splice(Math.floor(ctx.rng() * t.items.length), 1);
       r.items.push(loot);
       frame(ctx, `👻 Boo! ${L} steals ${aItem(loot)} from ${label(race, t)}.`, 'power', { focus: r.id, got: { racer: r.id, item: loot } });
       break;
