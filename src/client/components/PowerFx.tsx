@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { RACER_BY_ID, portrait, type RacerId } from '../../shared/racers';
+import { ITEMS, type ItemId } from '../../shared/items';
 import type { Frame } from '../../shared/types';
 
 type Style = 'burst' | 'spin' | 'zoom' | 'wave' | 'rise' | 'rain' | 'slam' | 'portal' | 'glitch' | 'magnet';
@@ -37,6 +38,18 @@ const FX: Record<RacerId, { emoji: string; c1: string; c2: string; style: Style 
   billy: { emoji: '🪝', c1: '#f06fa8', c2: '#ffffff', style: 'zoom' },
   hoover: { emoji: '🌀', c1: '#f39c4a', c2: '#7a5230', style: 'magnet' },
   domino: { emoji: '❄️', c1: '#4fc0b6', c2: '#e0f7ff', style: 'zoom' },
+};
+
+/** The same for Mystery Box items (the emoji comes from ITEMS). */
+const ITEM_FX: Record<ItemId, { c1: string; c2: string; style: Style }> = {
+  skates: { c1: '#f48a9b', c2: '#ffd23f', style: 'zoom' },
+  peel: { c1: '#f6c445', c2: '#fff3a0', style: 'spin' },
+  firework: { c1: '#e8453c', c2: '#ffd23f', style: 'burst' },
+  storm: { c1: '#4a5a8a', c2: '#ffd23f', style: 'rain' },
+  shield: { c1: '#5aa0e0', c2: '#d8f0ff', style: 'rise' },
+  wand: { c1: '#9b7ad8', c2: '#ffb3e6', style: 'portal' },
+  ghost: { c1: '#a78bdb', c2: '#ffffff', style: 'wave' },
+  jetpack: { c1: '#f08a24', c2: '#9fe0ff', style: 'zoom' },
 };
 
 const N = 14;
@@ -95,7 +108,7 @@ function Particles({ emoji, style }: { emoji: string; style: Style }) {
   );
 }
 
-/** The big effect in the middle of the board when a power goes off. */
+/** The big effect in the middle of the board when a power goes off or an item is used. */
 export function PowerFx({ fx }: { fx: (NonNullable<Frame['fx']> & { key: number }) | null }) {
   // Only play effects that arrive while this board is up, never one left over from before it opened.
   const [seen] = useState(fx?.key ?? 0);
@@ -107,7 +120,7 @@ export function PowerFx({ fx }: { fx: (NonNullable<Frame['fx']> & { key: number 
     return () => clearTimeout(t);
   }, [fx?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cfg = shown && FX[shown.ability];
+  const cfg = shown && (shown.item ? { ...ITEM_FX[shown.item], emoji: ITEMS[shown.item].emoji } : FX[shown.ability]);
   const small = !!shown?.trait;
   const copied = shown && shown.racer !== shown.ability;
   return (

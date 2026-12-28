@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import clsx from 'clsx';
 import { STEP_MS, type FrameRacer, type GameState } from '../../shared/types';
 import { RACER_BY_ID, portrait, type RacerId } from '../../shared/racers';
+import { ITEMS, type ItemId } from '../../shared/items';
 import { abilityOf } from '../../shared/engine';
-import { MAP_BY_ID, TILE_INFO, cellKey, raceTitle, walk, type Lane, type MapId, type Tile } from '../../shared/maps';
+import { MAP_BY_ID, TILE_INFO, cellKey, raceTitle, walk, type Lane, type MapId, type Tile, type TileKind } from '../../shared/maps';
 import { H, TITLE_BOX, W, artFor, drawnCells, locId, svgPath, type Box, type CellGeo, type MapArt, type Pt } from '../mapArt';
 import { MAP_ART, POOL_COLOR, POOL_TINT, TileGlyph, TileIcon } from '../tileArt';
 import { SceneFrame, Scenery } from './Scenery';
@@ -111,10 +112,11 @@ function TitlePlaque({ mapId, subtitle }: { mapId: MapId; subtitle: string }) {
 // ───────────── the map ─────────────
 
 /** The map itself: scenery, the track and its tiles. Tokens and the HUD go in `children`. */
-export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: {
+export function TrackView({ mapId, tiles, mud = [], peels = [], mini, subtitle, children }: {
   mapId: MapId;
   tiles: Record<string, Tile>;
   mud?: string[];
+  peels?: string[];
   /** Small preview (vote cards): no numbers, labels or banners. */
   mini?: boolean;
   /** Text on the title plaque's ribbon. */
@@ -147,6 +149,8 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
     if (mini) return [] as { label: Label | null; key: string; size: number }[];
     const items = cells
       .filter((c) => tiles[keyOf(c)] && c.pos !== 0 && !(c.lane === 'main' && c.pos === m.finish))
+      // Mystery boxes speak for themselves.
+      .filter((c) => tiles[keyOf(c)].kind !== 'mystery')
       // One callout per run of identical tiles.
       .filter((c) => {
         const t = tiles[keyOf(c)];
@@ -260,6 +264,19 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
           );
         })}
 
+        {/* Banana Peels, in the corner of the space so its tile stays readable */}
+        {!mini && peels.map((k) => {
+          const c = cellByKey.get(k);
+          if (!c) return null;
+          return (
+            <g key={`peel${k}`}>
+              <title>{`${ITEMS.peel.name}: passing over it costs 2 movement, stopping on it trips you`}</title>
+              <circle cx={c.c.x + w * 0.26} cy={c.c.y + w * 0.26} r={w * 0.24} fill="#fffaf0" stroke={INK} strokeWidth={3} />
+              <text x={c.c.x + w * 0.26} y={c.c.y + w * 0.37} textAnchor="middle" fontSize={w * 0.32}>{ITEMS.peel.emoji}</text>
+            </g>
+          );
+        })}
+
         {/* route names */}
         {!mini && m.alt && (() => {
           const mid = art.cells.get(locId(m.alt.from + Math.ceil(m.alt.len / 2), 'alt'))!;
@@ -288,9 +305,11 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
 
 // ───────────── tokens ─────────────
 
-function Token({ r, path, slot, color, ability, focus, size }: {
+function Token({ r, path, slot, color, ability, focus, size, got }: {
   r: FrameRacer; path: Pt[]; slot: number;
   color: string; ability: RacerId | null; focus: boolean; size: number;
+  /** An item it just grabbed, popping up overhead. */
+  got?: ItemId;
 }) {
   const [ox, oy] = STACK[slot % STACK.length].map((v) => v * size);
   const xs = path.map((p, k) => pctX(p.x + (k === path.length - 1 ? ox : 0)));
@@ -317,12 +336,25 @@ function Token({ r, path, slot, color, ability, focus, size }: {
         >
           <img src={portrait(r.id)} alt={def.name} className="h-full w-full object-cover" draggable={false} />
         </div>
+        {r.shield && (
+          <motion.span title={ITEMS.shield.name} className="absolute -inset-[14%] rounded-full border-[3px] border-sky bg-sky/25"
+            animate={{ scale: [1, 1.07, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} />
+        )}
         {r.tripped && <span className="absolute -top-2 -right-1 text-lg">💫</span>}
         {r.place && <span className="absolute -top-3 -right-2 text-xl">{r.place === 1 ? '🥇' : '🥈'}</span>}
         {copying && (
           <img src={portrait(ability!)} alt="" title={`Copying ${RACER_BY_ID[ability!].name}`} className="absolute -bottom-1 -left-1 h-1/2 w-1/2 rounded-full border-2 border-ink object-cover" />
         )}
       </motion.div>
+      <AnimatePresence>
+        {got && (
+          <motion.div key="got" className="absolute bottom-full left-1/2 grid aspect-square w-[110%] place-items-center rounded-xl border-[3px] border-ink bg-white text-[clamp(16px,2.6vw,36px)] leading-none shadow-pop-sm"
+            initial={{ x: '-50%', y: '60%', scale: 0.2, rotate: -180 }} animate={{ x: '-50%', y: '-8%', scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, scale: 0.4 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }}>
+            {ITEMS[got].emoji}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
@@ -379,8 +411,9 @@ export function Board({ s, v }: { s: GameState; v: View }) {
   const [ref, width] = useWidth();
   const art = artFor(race.map);
   const m = MAP_BY_ID[race.map];
-  const racers: FrameRacer[] = v.frame?.racers ?? race.racers.map((r) => ({ id: r.id, pos: r.pos, lane: r.lane, tripped: r.tripped, place: r.place }));
+  const racers: FrameRacer[] = v.frame?.racers ?? race.racers.map((r) => ({ id: r.id, pos: r.pos, lane: r.lane, tripped: r.tripped, place: r.place, items: r.items, shield: r.shield }));
   const mud = v.frame?.mud ?? race.mud;
+  const peels = v.frame?.peels ?? race.peels;
   const tiles = v.frame?.tiles ?? race.tiles;
   const focus = v.frame?.focus ?? race.pending?.racer;
   const paths = useTokenPaths(race.map, art, racers);
@@ -404,7 +437,7 @@ export function Board({ s, v }: { s: GameState; v: View }) {
 
   return (
     <div ref={ref}>
-      <TrackView mapId={race.map} tiles={tiles} mud={mud} subtitle={subtitle}>
+      <TrackView mapId={race.map} tiles={tiles} mud={mud} peels={peels} subtitle={subtitle}>
         {racers.map((r) => {
           const rr = race.racers.find((x) => x.id === r.id)!;
           const owner = s.players.find((p) => p.id === rr.owner);
@@ -413,7 +446,8 @@ export function Board({ s, v }: { s: GameState; v: View }) {
           const path = paths.get(r.id) ?? [];
           return (
             <Token key={r.id} r={r} path={path.length ? path : [at]} slot={slots.get(r.id) ?? 0}
-              color={owner?.color ?? '#000'} ability={ab} focus={focus === r.id} size={art.width * 0.95} />
+              color={owner?.color ?? '#000'} ability={ab} focus={focus === r.id} size={art.width * 0.95}
+              got={v.frame?.got?.racer === r.id ? v.frame.got.item : undefined} />
           );
         })}
         <Hud mapId={race.map}>
@@ -454,11 +488,8 @@ export function Board({ s, v }: { s: GameState; v: View }) {
 export function TileKey({ mapId, tiles, all }: { mapId: MapId; tiles: Record<string, Tile>; all?: boolean }) {
   const m = MAP_BY_ID[mapId];
   const present = new Set(Object.values(tiles).map((t) => t.kind));
-  const pool = [...m.pools.material, ...m.pools.trap, ...m.pools.utility];
+  const pool: TileKind[] = ['mystery', ...m.pools.material, ...m.pools.trap, ...m.pools.utility];
   const kinds = all ? pool : pool.filter((k) => present.has(k));
-  if (!kinds.length) {
-    return <p className="text-sm font-bold text-ink/60">A clean track: no tiles this race.</p>;
-  }
   return (
     <div className="grid gap-1.5 sm:grid-cols-2">
       {kinds.map((k) => {

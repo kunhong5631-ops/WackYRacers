@@ -41,6 +41,7 @@ The production build is **one Node process** that serves the website and the rea
 src/shared/racers.ts   ← all 30 racers: names, powers, card text
 src/shared/engine.ts   ← all rules, powers and tile effects (pure TS, runs on the server)
 src/shared/maps.ts     ← the 7 maps, 57 tile kinds, track paths and tile randomizer
+src/shared/items.ts    ← mystery box items: names, text and how likely each one is
 src/shared/types.ts    ← points per race, shared types
 src/shared/bots.ts     ← bot AI
 src/server/index.ts    ← rooms, reconnects, Socket.IO, bot scheduling
@@ -95,6 +96,27 @@ Tile rulings this build chose:
 - Racers on the alternate route count their progress along it, so standings compare fairly across a fork.
 - Ash tiles hide what's underneath until someone lands on them or a Minecart rolls over them.
 - Pop and Shelby float over trap tiles they land on, and a Blizzard Gust switches off a racer's power for a turn.
+
+## Mystery boxes and items
+
+Every track has 4 mystery boxes on plain spaces of the main route, spread from start to finish, plus one on the alternate route where the map forks. A racer who passes or stops on a box grabs a random item. Boxes never run out, so everyone who goes by gets one.
+
+- Each racer holds up to **2 items** (`MAX_ITEMS` in `src/shared/items.ts`) and passes boxes by with full hands. Items don't carry over to the next race.
+- You may use **one item per turn, before rolling**. A tripped racer skips the turn, so can't use one.
+- The mix depends on standing: the leader mostly finds defensive items, and racers at the back find stronger ones. Tune it with `weight` in `items.ts`; the effects are in `useItem()` in `engine.ts`.
+
+| Item | Effect |
+|---|---|
+| Rocket Skates | +3 to your next roll |
+| Banana Peel | Left on your space: the next racer to pass over it loses 2 movement, or trips if they stop on it |
+| Bubble Shield | Blocks the next thing that would trip you or knock you back |
+| Homing Firework | Knocks the nearest racer ahead 3 back |
+| Storm Cloud | Knocks every racer ahead 2 back |
+| Swap Wand | Swap places with the nearest racer ahead, within 8 spaces |
+| Sneaky Ghost | Steal a random item from a racer you pick |
+| Jetpack | Instead of rolling, fly 7 forward over everything |
+
+Shelby's Heavy Shell, the Bubble Cushion and Cooled Obsidian protect against items as they do against powers. Racers that float (Pop, Shelby) ignore banana peels.
 
 ## Racer powers
 

@@ -3,9 +3,10 @@ import {
   MAPS, MAP_BY_ID, TILE_INFO, cellKey, cellsAhead, cellsBehind, generateTiles, locOfKey, maskTiles, raceTitle, stepBack, stepFwd,
   type Lane, type Loc, type MapDef, type Tile, type TileKind, type VoteChoice,
 } from './maps';
+import { ITEMS, MAX_ITEMS, randomItem } from './items';
 import {
   goldFor, silverFor, teamSize, SEAT_COLORS,
-  type Action, type Frame, type GameState, type Pending, type Player, type PowerOffer,
+  type Action, type Frame, type GameState, type ItemOffer, type Pending, type Player, type PowerOffer,
   type RaceRacer, type RaceState, type Tone,
 } from './types';
 
@@ -164,15 +165,16 @@ function log(ctx: Ctx, text: string, tone: Tone = 'info') {
   if (s.log.length > 120) s.log.splice(0, s.log.length - 120);
 }
 
-function frame(ctx: Ctx, text: string, tone: Tone = 'info', extra?: Pick<Frame, 'dice' | 'focus' | 'fx'>) {
+function frame(ctx: Ctx, text: string, tone: Tone = 'info', extra?: Pick<Frame, 'dice' | 'focus' | 'fx' | 'got'>) {
   log(ctx, text, tone);
   const race = ctx.s.race;
   if (!race) return;
   ctx.frames.push({
     text,
     tone,
-    racers: race.racers.map((r) => ({ id: r.id, pos: r.pos, lane: r.lane, tripped: r.tripped, place: r.place })),
+    racers: race.racers.map((r) => ({ id: r.id, pos: r.pos, lane: r.lane, tripped: r.tripped, place: r.place, items: [...r.items], shield: r.shield })),
     mud: [...race.mud],
+    peels: [...race.peels],
     tiles: maskTiles(race.tiles),
     ...extra,
   });
@@ -229,7 +231,16 @@ function award(ctx: Ctx, r: RaceRacer, pts: number, text: string) {
   frame(ctx, `${text} ${pts > 0 ? `+${pts}` : pts} point${Math.abs(pts) > 1 ? 's' : ''} for ${owner.name}!`, pts > 0 ? 'good' : 'bad', { focus: r.id });
 }
 
-function trip(ctx: Ctx, r: RaceRacer, why: string, byOther = false): boolean {
+/** Bubble Shield: pops to absorb one trip or knock-back. */
+function shielded(ctx: Ctx, r: RaceRacer, why: string): boolean {
+  if (!r.shield) return false;
+  r.shield = false;
+  frame(ctx, `🛡️ POP! ${label(ctx.s.race!, r)}'s Bubble Shield blocks ${why}.`, 'good', { focus: r.id });
+  return true;
+}
+
+/** `own`: the racer's own power backfired, so a Bubble Shield doesn't help. */
+function trip(ctx: Ctx, r: RaceRacer, why: string, byOther = false, own = false): boolean {
   const race = ctx.s.race!;
   if (isShelled(race, r)) {
     fx(ctx, r, 'shelby', `🐌 ${label(race, r)} shrugs off ${why} (Heavy Shell).`, 'power', true);
@@ -239,6 +250,7 @@ function trip(ctx: Ctx, r: RaceRacer, why: string, byOther = false): boolean {
     frame(ctx, `🫧 ${label(race, r)} bounces off ${why} (Bubble Cushion).`, 'good', { focus: r.id });
     return false;
   }
+  if (!own && shielded(ctx, r, why)) return false;
   r.tripped = true;
   frame(ctx, `💫 ${label(race, r)} trips on ${why}!`, 'bad', { focus: r.id });
   if (r.stash > 0) {
@@ -281,6 +293,7 @@ function blockedBack(ctx: Ctx, r: RaceRacer, o: { byOther?: boolean; hazard?: bo
     frame(ctx, `🫧 ${label(race, r)} is protected by the Bubble Cushion.`, 'good', { focus: r.id });
     return true;
   }
+  if ((o.byOther || o.hazard) && shielded(ctx, r, 'the knock-back')) return true;
   return false;
 }
 
@@ -333,6 +346,11 @@ function move(ctx: Ctx, r: RaceRacer, delta: number, o: MoveOpts = {}) {
           steps--;
           notes.push('Slogs through mud (−1).');
         }
+        if (race.peels.includes(k) && !fl && steps > 0) {
+          race.peels = race.peels.filter((x) => x !== k);
+          steps = Math.max(0, steps - 2);
+          notes.push('🍌 Skids on a Banana Peel (−2)!');
+        }
         if (kind === 'gravity' && steps > 0) { steps--; notes.push('Heavy gravity −1.'); }
         if (kind === 'stalactite' && t!.used && !fl && !t!.by?.includes(r.id) && steps > 0) { steps--; notes.push('Climbs the boulder (−1).'); }
         if (kind === 'solar') { steps++; notes.push('☀️ Solar Strip +1!'); }
@@ -358,6 +376,9 @@ function move(ctx: Ctx, r: RaceRacer, delta: number, o: MoveOpts = {}) {
 
     if (r.pos >= race.finish) finishRacer(ctx, r);
     if (race.over) return;
+
+    // Mystery boxes passed on the way (one it stops on is picked up in tileStop)
+    if (dir > 0) for (const k of trail.slice(0, -1)) if (kindAtKey(race, k) === 'mystery') openBox(ctx, r);
 
     // Mover's own pass powers
     if (o.main && passed.length && ctx.striker === r) {
@@ -414,6 +435,10 @@ function onStop(ctx: Ctx, r: RaceRacer, opts: { moved?: number; noWarp?: boolean
     race.mud = race.mud.filter((m) => m !== key);
     trip(ctx, r, 'a mud puddle');
   }
+  if (race.peels.includes(key) && !floats(race, r)) {
+    race.peels = race.peels.filter((x) => x !== key);
+    trip(ctx, r, 'a Banana Peel');
+  }
   if (race.over || r.place !== null) return;
   tileStop(ctx, r, opts);
 }
@@ -440,6 +465,8 @@ function tileStop(ctx: Ctx, r: RaceRacer, opts: { moved?: number; noWarp?: boole
   }
 
   switch (t.kind) {
+    case 'mystery': openBox(ctx, r); break;
+
     // ── Classic ──
     case 'rock': trip(ctx, r, 'a rock'); break;
     case 'star': award(ctx, r, 1, `⭐ ${L} grabs a star:`); break;
@@ -552,7 +579,7 @@ function tileStop(ctx: Ctx, r: RaceRacer, opts: { moved?: number; noWarp?: boole
         at = b;
         k = i;
         const bk = cellKey(m, at.pos, at.lane);
-        if (!race.tiles[bk] && !race.mud.includes(bk)) break;
+        if ((!race.tiles[bk] || race.tiles[bk].kind === 'mystery') && !race.mud.includes(bk)) break;
       }
       if (k) move(ctx, r, -k, { hazard: true, text: `🕳️ Trapdoor! ${L} drops ${k} back.`, tone: 'bad' });
       break;
@@ -690,12 +717,13 @@ function startRace(ctx: Ctx) {
       id, owner: p.id, pos: 0, tripped: false, place: null, turns: 0, uses: RACER_BY_ID[id].uses ?? 0,
       stash: 0, charged: false, lastRoll: null,
       lane: 'main', route: 'main', frozenUntil: null, toaster: false, campfire: false, ticket: false, clammed: false,
+      items: [], skates: false, shield: false,
     });
   }
   const tiles: Record<string, Tile> = JSON.parse(JSON.stringify(s.nextTiles ?? generateTiles(m, s.raceNum, ctx.rng)));
   s.nextTiles = null;
   s.race = {
-    num: s.raceNum, map: m.id, finish: m.finish, tiles, racers, current: 0, mud: [],
+    num: s.raceNum, map: m.id, finish: m.finish, tiles, racers, current: 0, mud: [], peels: [], itemUsed: false,
     remix: null, jinx: null, limit: null, bet: null, pending: null, after: null, turnNo: 0, over: false, lastDice: null,
   };
   s.phase = 'race';
@@ -827,6 +855,7 @@ function makePending(ctx: Ctx, r: RaceRacer): TurnPending {
     route: showRoute ? { main: alt!.mainName, alt: alt!.name, current: r.route } : null,
     terrain: here && TERRAIN.includes(here) ? [here] : [],
     reroll: r.campfire,
+    items: itemOffers(race, r),
   };
 }
 
@@ -860,6 +889,7 @@ function beginTurn(ctx: Ctx) {
     const r = race.racers[race.current];
     if (r.place !== null) { nextIndex(ctx); continue; }
     race.turnNo++;
+    race.itemUsed = false;
     r.turns++;
     r.lastRoll = null;
     const gone = (id: RacerId) => { const x = race.racers.find((y) => y.id === id); return !x || x.place !== null || x === r; };
@@ -1026,7 +1056,7 @@ function afterMain(ctx: Ctx) {
     r.ticket = false;
     move(ctx, r, 2, { text: `🎫 Ticket Boost! ${label(race, r)} dashes 2 more.`, tone: 'good' });
   }
-  if (a.tripAfter && !race.over && r.place === null) trip(ctx, r, 'their own momentum');
+  if (a.tripAfter && !race.over && r.place === null) trip(ctx, r, 'their own momentum', false, true);
 
   for (const id of a.tickets) {
     const j = race.racers.find((x) => x.id === id)!;
@@ -1041,6 +1071,123 @@ function afterMain(ctx: Ctx) {
   }
   endTurn(ctx, r);
   beginTurn(ctx);
+}
+
+// ───────────────────────────── items ─────────────────────────────
+
+/** Passing or stopping on a Mystery Box: grab a random item if there's a free slot. */
+function openBox(ctx: Ctx, r: RaceRacer) {
+  const race = ctx.s.race!;
+  if (race.over || r.place !== null) return;
+  if (r.items.length >= MAX_ITEMS) {
+    log(ctx, `🎁 ${label(race, r)} passes a Mystery Box with full hands.`);
+    return;
+  }
+  const others = active(race).filter((x) => x !== r);
+  const back = others.length ? others.filter((x) => x.pos > r.pos).length / others.length : 0;
+  const item = randomItem(back, ctx.rng);
+  r.items.push(item);
+  frame(ctx, `🎁 Mystery Box! ${label(race, r)} grabs ${aItem(item)}.`, 'good', { focus: r.id, got: { racer: r.id, item } });
+}
+
+const aItem = (id: ItemOffer['id']) => (id === 'skates' ? ITEMS[id].name : `a ${ITEMS[id].name}`);
+
+const wandTarget = (race: RaceState, r: RaceRacer) => nearestAhead(race, r, 8);
+
+/** What each held item would do right now. */
+function itemOffers(race: RaceState, r: RaceRacer): ItemOffer[] {
+  const others = active(race).filter((x) => x !== r);
+  return r.items.map((id): ItemOffer => {
+    if (race.itemUsed) return { id, ok: false, note: 'One item per turn.' };
+    switch (id) {
+      case 'skates': return r.skates ? { id, ok: false, note: 'Your skates are already on.' } : { id, ok: true, note: '+3 to your next roll.' };
+      case 'shield': return r.shield ? { id, ok: false, note: 'You already have a shield up.' } : { id, ok: true, note: 'Lasts until it blocks something.' };
+      case 'peel':
+        if (r.pos === 0) return { id, ok: false, note: 'Not on the start line.' };
+        return race.peels.includes(keyOf(race, r)) ? { id, ok: false, note: 'There is already a peel here.' } : { id, ok: true, note: `Drops on space ${r.pos}.` };
+      case 'firework': {
+        const t = nearestAhead(race, r, Infinity);
+        return { id, ok: !!t, note: t ? `Hits ${label(race, t)}.` : 'Nobody is ahead of you.' };
+      }
+      case 'storm': {
+        const n = others.filter((x) => x.pos > r.pos).length;
+        return { id, ok: n > 0, note: n ? `Hits ${n} racer${n > 1 ? 's' : ''}.` : 'Nobody is ahead of you.' };
+      }
+      case 'wand': {
+        const t = wandTarget(race, r);
+        if (!t) return { id, ok: false, note: 'Nobody within 8 spaces ahead.' };
+        if (anchored(race, r)) return { id, ok: false, note: 'You can’t be swapped off Cooled Obsidian.' };
+        if (isShelled(race, t) || anchored(race, t)) return { id, ok: false, note: `${label(race, t)} can’t be swapped.` };
+        return { id, ok: true, note: `Swap with ${label(race, t)}: ${t.pos - r.pos} ahead.` };
+      }
+      case 'ghost': {
+        const targets = others.filter((x) => x.items.length).map((x) => x.id);
+        return { id, ok: targets.length > 0, targets, note: targets.length ? 'Pick who to steal from.' : 'Nobody else has an item.' };
+      }
+      case 'jetpack': return { id, ok: true, note: 'Replaces your roll.' };
+    }
+  });
+}
+
+function useItem(ctx: Ctx, r: RaceRacer, a: Extract<Action, { type: 'item' }>) {
+  const race = ctx.s.race!;
+  const p = race.pending as TurnPending;
+  const offer = Number.isInteger(a.index) ? p.items[a.index] : undefined;
+  if (!offer) throw new GameError('You don’t have that item.');
+  if (!offer.ok) throw new GameError(offer.note);
+  if (offer.targets && !offer.targets.includes(a.target!)) throw new GameError('Pick who to steal from.');
+  if (a.route && p.route) r.route = a.route === 'alt' ? 'alt' : 'main';
+
+  const { id } = offer;
+  const info = ITEMS[id];
+  const L = label(race, r);
+  const say = (text: string) => frame(ctx, `${info.emoji} ${text}`, 'power', { focus: r.id, fx: { racer: r.id, ability: r.id, name: info.name, item: id } });
+  const ahead = nearestAhead(race, r, Infinity);
+  r.items.splice(a.index, 1);
+  race.itemUsed = true;
+
+  switch (id) {
+    case 'skates': r.skates = true; say(`${L} straps on Rocket Skates: +3 to the next roll.`); break;
+    case 'shield': r.shield = true; say(`${L} blows up a Bubble Shield.`); break;
+    case 'peel': race.peels.push(keyOf(race, r)); say(`${L} drops a Banana Peel on space ${r.pos}.`); break;
+    case 'firework':
+      say(`${L} lights a Homing Firework!`);
+      move(ctx, ahead!, -3, { byOther: true, text: `🧨 BANG! ${label(race, ahead!)} is knocked 3 back.`, tone: 'bad' });
+      break;
+    case 'storm': {
+      const hits = active(race).filter((x) => x.pos > r.pos);
+      say(`${L} unleashes a Storm Cloud on everyone ahead!`);
+      for (const x of hits) move(ctx, x, -2, { byOther: true, text: `🌩️ ZAP! ${label(race, x)} is knocked 2 back.`, tone: 'bad' });
+      break;
+    }
+    case 'wand': {
+      const t = wandTarget(race, r)!;
+      say(`${L} waves the Swap Wand at ${label(race, t)}.`);
+      const from = locOf(r);
+      r.pos = t.pos; r.lane = t.lane;
+      t.pos = from.pos; t.lane = from.lane;
+      frame(ctx, `🪄 ${L} and ${label(race, t)} trade spaces.`, 'power', { focus: r.id });
+      onStop(ctx, t);
+      break;
+    }
+    case 'ghost': {
+      const t = race.racers.find((x) => x.id === a.target)!;
+      const [loot] = t.items.splice(Math.floor(ctx.rng() * t.items.length), 1);
+      say(`${L} sends a Sneaky Ghost after ${label(race, t)}.`);
+      r.items.push(loot);
+      frame(ctx, `👻 Boo! ${L} steals ${aItem(loot)} from ${label(race, t)}.`, 'power', { focus: r.id, got: { racer: r.id, item: loot } });
+      break;
+    }
+    case 'jetpack':
+      race.pending = null;
+      race.lastDice = { racer: r.id, values: [], note: 'Jetpack' };
+      say(`${L} fires up the Jetpack!`);
+      resolveMain(ctx, r, null, 0, false, { to: aheadBy(race, r, 7), text: `🎒 ${L} flies 7 spaces over everything.` });
+      return;
+  }
+  if (race.over) return;
+  if (r.place !== null) { endTurn(ctx, r); beginTurn(ctx); return; }
+  race.pending = makePending(ctx, r);
 }
 
 function doRoll(ctx: Ctx, r: RaceRacer, a: RollAction) {
@@ -1123,6 +1270,12 @@ function doRoll(ctx: Ctx, r: RaceRacer, a: RollAction) {
   const terrain = kindAt(race, r);
   if (terrain === 'butter') { bonus += 2; frame(ctx, `🧈 Butter Slick! ${L} gets +2.`, 'good', { focus: r.id }); }
   if (terrain === 'honey') { bonus -= 1; frame(ctx, `🍯 Sticky honey: ${L} gets −1.`, 'bad', { focus: r.id }); }
+
+  if (r.skates) {
+    r.skates = false;
+    bonus += 3;
+    frame(ctx, `🛼 Rocket Skates! ${L} gets +3.`, 'good', { focus: r.id });
+  }
 
   if (use && offer!.mode === 'before') {
     if (ab === 'merlin' && !offer!.targets?.includes(a.target!)) throw new GameError('Pick someone to swap with.');
@@ -1418,6 +1571,7 @@ export function applyAction(s: GameState, playerId: string, a: Action, rng: Rng)
       break;
     }
     case 'roll':
+    case 'item':
     case 'espressoPick':
     case 'stash':
     case 'bet':
@@ -1432,6 +1586,9 @@ export function applyAction(s: GameState, playerId: string, a: Action, rng: Rng)
       if (a.type === 'roll') {
         if (pend.kind !== 'turn') throw new GameError('Finish your current choice first.');
         doRoll(ctx, r, a);
+      } else if (a.type === 'item') {
+        if (pend.kind !== 'turn') throw new GameError('Items are used before you roll.');
+        useItem(ctx, r, a);
       } else if (a.type === 'espressoPick') {
         if (pend.kind !== 'espresso') throw new GameError('No dice to pick.');
         const v = pend.dice[a.index === 1 ? 1 : 0];

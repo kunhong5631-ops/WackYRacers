@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import clsx from 'clsx';
 import { RACER_BY_ID, type RacerId } from '../../shared/racers';
+import { ITEMS, MAX_ITEMS } from '../../shared/items';
 import { abilityOf } from '../../shared/engine';
 import { goldFor, type GameState, type Pending, type RaceRacer } from '../../shared/types';
 import { MAP_BY_ID, TILE_INFO, type Lane } from '../../shared/maps';
@@ -93,6 +94,46 @@ function PowerCard({ p, me, children }: { p: NonNullable<Extract<Pending, { kind
   );
 }
 
+/** The two item slots, usable before the roll. */
+function ItemSlots({ p, route }: { p: Extract<Pending, { kind: 'turn' }>; route?: Lane }) {
+  const [stealing, setStealing] = useState<number | null>(null);
+  const use = (index: number, target?: RacerId) => net.act({ type: 'item', index, ...(target ? { target } : {}), ...(route ? { route } : {}) });
+  if (!p.items.length) return null;
+  return (
+    <div className="rounded-xl border-[3px] border-ink bg-white p-2">
+      <div className="mb-1.5 flex text-xs font-extrabold tracking-wide text-ink/60 uppercase">Items<span className="ml-auto">{p.items.length} of {MAX_ITEMS}</span></div>
+      <div className="grid gap-1.5">
+        {p.items.map((o, i) => {
+          const info = ITEMS[o.id];
+          return (
+            <div key={`${o.id}${i}`}>
+              <div className="flex items-center gap-2">
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border-[3px] border-ink bg-white text-xl leading-none">{info.emoji}</span>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <div className="font-display text-[15px]">{info.name}</div>
+                  <div className="text-[11.5px] font-semibold text-ink/75">{info.text}</div>
+                  <div className={clsx('text-[11.5px] font-extrabold', o.ok ? 'text-[#3c8f33]' : 'text-tomato')}>{o.note}</div>
+                </div>
+                <button className="btn-sky shrink-0 px-3! py-1! text-base!" disabled={!o.ok} aria-label={`Use ${info.name}`}
+                  onClick={() => (o.targets ? setStealing(stealing === i ? null : i) : use(i))}>Use</button>
+              </div>
+              {stealing === i && o.ok && o.targets && (
+                <div className="mt-1.5 grid gap-1.5">
+                  {o.targets.map((t) => (
+                    <button key={t} onClick={() => use(i, t)} className="flex items-center gap-2 rounded-lg border-[3px] border-ink bg-paper px-2 py-1 text-sm font-extrabold">
+                      <Portrait id={t} size={28} /> Steal from {RACER_BY_ID[t].name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function TurnControls({ p, s }: { p: Extract<Pending, { kind: 'turn' }>; s: GameState }) {
   const [route, setRoute] = useState<Lane>(p.route?.current ?? 'main');
   const [armed, setArmed] = useState(false);
@@ -129,6 +170,8 @@ function TurnControls({ p, s }: { p: Extract<Pending, { kind: 'turn' }>; s: Game
       {p.reroll && (
         <div className="rounded-xl border-[3px] border-ink bg-peach/50 px-3 py-1.5 text-sm font-bold">Campfire: you can reroll this die once if you don&apos;t like it.</div>
       )}
+
+      <ItemSlots p={p} route={p.route ? route : undefined} />
 
       {o && !p.uncurl && (
         <PowerCard p={o} me={me}>
@@ -170,7 +213,7 @@ function TurnControls({ p, s }: { p: Extract<Pending, { kind: 'turn' }>; s: Game
         </div>
       ) : (
         <motion.button
-          className={clsx('w-full py-3 text-3xl', armed ? 'btn-grape' : 'btn-tomato')}
+          className={clsx('sticky bottom-0 z-10 w-full py-3 text-3xl', armed ? 'btn-grape' : 'btn-tomato')}
           disabled={armed && !ready}
           onClick={() => roll(armed ? { power: true, ...(target ? { target } : {}) } : {})}
           animate={{ scale: [1, 1.04, 1] }}
@@ -307,7 +350,7 @@ function ActionPanel({ s, v }: { s: GameState; v: View }) {
       {current && !ability && (
         <p className="mb-3 rounded-lg bg-sky/25 p-2 text-[13px] font-bold leading-snug">Frozen by a Blizzard Gust: no power until the end of this turn.</p>
       )}
-      {mine && p.kind === 'turn' && <TurnControls key={race.turnNo} p={p} s={s} />}
+      {mine && p.kind === 'turn' && <TurnControls key={`${race.turnNo}-${race.itemUsed}`} p={p} s={s} />}
       {mine && p.kind === 'stash' && <StashControls p={p} />}
       {mine && p.kind === 'boost' && <BoostControls p={p} me={current} />}
       {mine && p.kind === 'bet' && <BetControls p={p} s={s} />}
@@ -337,7 +380,7 @@ function Standings({ s, v }: { s: GameState; v: View }) {
   const race = s.race!;
   const shown = race.racers.map((r): RaceRacer => {
     const f = v.frame?.racers.find((x) => x.id === r.id);
-    return f ? { ...r, pos: f.pos, lane: f.lane, tripped: f.tripped, place: f.place } : r;
+    return f ? { ...r, pos: f.pos, lane: f.lane, tripped: f.tripped, place: f.place, items: f.items, shield: f.shield } : r;
   });
   const shownRace = { ...race, racers: shown };
   const sorted = [...shown].sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || b.pos - a.pos);
@@ -356,6 +399,7 @@ function Standings({ s, v }: { s: GameState; v: View }) {
                 <div className="flex min-w-0 items-center gap-1 overflow-hidden font-extrabold [&>*:not(:first-child)]:shrink-0">
                   <span className="truncate">{RACER_BY_ID[r.id].name}</span>
                   {r.tripped && <span title="Tripped: skips next main move">💫</span>}
+                  {r.shield && <span title="Bubble Shield: blocks the next trip or knock-back">{ITEMS.shield.emoji}</span>}
                   {r.stash > 0 && <span className="chip bg-teal py-0 text-[10px] text-white" title="Spaces stored in cheeks">🐹 {r.stash}</span>}
                   {r.charged && <span className="chip bg-peach py-0 text-[10px]" title="Charged: uncurls next turn for 2 dice +1">💣</span>}
                   {race.bet?.by === r.id && <span className="chip bg-sun py-0 text-[10px]" title="Open side bet">{race.bet.call === 'higher' ? '⬆' : '⬇'} {race.bet.value}</span>}
@@ -377,7 +421,15 @@ function Standings({ s, v }: { s: GameState; v: View }) {
                   )}
                 </div>
               </div>
-              <div className="h-2 w-10 shrink-0 overflow-hidden rounded-full border-2 border-ink bg-paper 2xl:w-14">
+              {r.place === null && r.items.length > 0 && (
+                <div className="flex shrink-0 gap-0.5">
+                  {r.items.map((it, k) => (
+                    <span key={k} title={`${ITEMS[it].name}: ${ITEMS[it].text}`}
+                      className="grid h-6 w-6 place-items-center rounded-md border-2 border-ink bg-white text-[13px] leading-none">{ITEMS[it].emoji}</span>
+                  ))}
+                </div>
+              )}
+              <div className="hidden h-2 w-14 shrink-0 overflow-hidden rounded-full border-2 border-ink bg-paper sm:max-lg:block 2xl:block">
                 <div className="h-full bg-grass transition-all duration-500" style={{ width: `${(r.pos / race.finish) * 100}%` }} />
               </div>
               <span className="w-6 shrink-0 text-right font-display">{r.pos}</span>
