@@ -112,11 +112,10 @@ function TitlePlaque({ mapId, subtitle }: { mapId: MapId; subtitle: string }) {
 // ───────────── the map ─────────────
 
 /** The map itself: scenery, the track and its tiles. Tokens and the HUD go in `children`. */
-export function TrackView({ mapId, tiles, mud = [], peels = [], mini, subtitle, children }: {
+export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: {
   mapId: MapId;
   tiles: Record<string, Tile>;
   mud?: string[];
-  peels?: string[];
   /** Small preview (vote cards): no numbers, labels or banners. */
   mini?: boolean;
   /** Text on the title plaque's ribbon. */
@@ -264,19 +263,6 @@ export function TrackView({ mapId, tiles, mud = [], peels = [], mini, subtitle, 
           );
         })}
 
-        {/* Banana Peels, in the corner of the space so its tile stays readable */}
-        {!mini && peels.map((k) => {
-          const c = cellByKey.get(k);
-          if (!c) return null;
-          return (
-            <g key={`peel${k}`}>
-              <title>{`${ITEMS.peel.name}: passing over it costs 2 movement, stopping on it trips you`}</title>
-              <circle cx={c.c.x + w * 0.26} cy={c.c.y + w * 0.26} r={w * 0.24} fill="#fffaf0" stroke={INK} strokeWidth={3} />
-              <text x={c.c.x + w * 0.26} y={c.c.y + w * 0.37} textAnchor="middle" fontSize={w * 0.32}>{ITEMS.peel.emoji}</text>
-            </g>
-          );
-        })}
-
         {/* route names */}
         {!mini && m.alt && (() => {
           const mid = art.cells.get(locId(m.alt.from + Math.ceil(m.alt.len / 2), 'alt'))!;
@@ -320,7 +306,7 @@ function Token({ r, path, slot, color, ability, focus, size, got }: {
   return (
     <motion.div
       className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
-      style={{ width: `${(size / W) * 100}%`, zIndex: focus ? 30 : 20 }}
+      style={{ width: `${(size / W) * 100}%`, zIndex: got ? 35 : focus ? 30 : 20 }}
       initial={false}
       animate={{ left: xs, top: ys }}
       transition={{ duration, ease: 'easeInOut' }}
@@ -437,7 +423,7 @@ export function Board({ s, v }: { s: GameState; v: View }) {
 
   return (
     <div ref={ref}>
-      <TrackView mapId={race.map} tiles={tiles} mud={mud} peels={peels} subtitle={subtitle}>
+      <TrackView mapId={race.map} tiles={tiles} mud={mud} subtitle={subtitle}>
         {racers.map((r) => {
           const rr = race.racers.find((x) => x.id === r.id)!;
           const owner = s.players.find((p) => p.id === rr.owner);
@@ -448,6 +434,19 @@ export function Board({ s, v }: { s: GameState; v: View }) {
             <Token key={r.id} r={r} path={path.length ? path : [at]} slot={slots.get(r.id) ?? 0}
               color={owner?.color ?? '#000'} ability={ab} focus={focus === r.id} size={art.width * 0.95}
               got={v.frame?.got?.racer === r.id ? v.frame.got.item : undefined} />
+          );
+        })}
+        {/* Banana Peels sit in the corner of their space, on top of any racer standing there. */}
+        {peels.map((k) => {
+          const c = drawnCells(race.map).find((x) => cellKey(m, x.pos, x.lane) === k)?.c;
+          if (!c) return null;
+          const size = art.width * 0.5;
+          return (
+            <div key={`peel${k}`} title={`${ITEMS.peel.name}: passing over it costs 2 movement, stopping on it trips you`}
+              className="absolute z-[32] grid aspect-square -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-ink bg-cream leading-none"
+              style={{ left: pctX(c.x + art.width * 0.32), top: pctY(c.y + art.width * 0.32), width: pctX(size), fontSize: (width * size * 0.62) / W }}>
+              {ITEMS.peel.emoji}
+            </div>
           );
         })}
         <Hud mapId={race.map}>

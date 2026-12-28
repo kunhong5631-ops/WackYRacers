@@ -109,7 +109,7 @@ Every track has 4 mystery boxes on plain spaces of the main route, spread from s
 |---|---|
 | Rocket Skates | +3 to your next roll |
 | Banana Peel | Left on your space: the next racer to pass over it loses 2 movement, or trips if they stop on it |
-| Bubble Shield | Blocks the next thing that would trip you or knock you back |
+| Bubble Shield | Pops to block the next item, trip or knock-back that hits you |
 | Homing Firework | Knocks the nearest racer ahead 3 back |
 | Storm Cloud | Knocks every racer ahead 2 back |
 | Swap Wand | Swap places with the nearest racer ahead, within 8 spaces |

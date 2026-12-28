@@ -399,7 +399,7 @@ function Standings({ s, v }: { s: GameState; v: View }) {
                 <div className="flex min-w-0 items-center gap-1 overflow-hidden font-extrabold [&>*:not(:first-child)]:shrink-0">
                   <span className="truncate">{RACER_BY_ID[r.id].name}</span>
                   {r.tripped && <span title="Tripped: skips next main move">💫</span>}
-                  {r.shield && <span title="Bubble Shield: blocks the next trip or knock-back">{ITEMS.shield.emoji}</span>}
+                  {r.shield && <span title="Bubble Shield: blocks the next item, trip or knock-back">{ITEMS.shield.emoji}</span>}
                   {r.stash > 0 && <span className="chip bg-teal py-0 text-[10px] text-white" title="Spaces stored in cheeks">🐹 {r.stash}</span>}
                   {r.charged && <span className="chip bg-peach py-0 text-[10px]" title="Charged: uncurls next turn for 2 dice +1">💣</span>}
                   {race.bet?.by === r.id && <span className="chip bg-sun py-0 text-[10px]" title="Open side bet">{race.bet.call === 'higher' ? '⬆' : '⬇'} {race.bet.value}</span>}
