@@ -1,4 +1,5 @@
 import type { RacerId } from './racers';
+import type { ItemId } from './items';
 import type { Lane, MapId, Tile, TileKind, VoteChoice } from './maps';
 
 /** The most races a game can have (a 6-player game). */
@@ -71,6 +72,22 @@ export interface RaceRacer {
   ticket: boolean;
   /** Tripped by a Giant Clam (another racer landing frees them). */
   clammed: boolean;
+  /** Mystery Box items held (up to MAX_ITEMS). */
+  items: ItemId[];
+  /** Rocket Skates: +3 on the next roll. */
+  skates: boolean;
+  /** Bubble Shield: blocks the next trip or knock-back. */
+  shield: boolean;
+}
+
+/** An item the racer is holding, and whether it can be used right now. */
+export interface ItemOffer {
+  id: ItemId;
+  ok: boolean;
+  /** Why it can't be used, or what it will do right now. */
+  note: string;
+  /** Sneaky Ghost: who can be stolen from. */
+  targets?: RacerId[];
 }
 
 /** The power a racer can switch on this turn. */
@@ -110,6 +127,8 @@ export type Pending =
       terrain: TileKind[];
       /** Campfire: a reroll is available after this roll. */
       reroll: boolean;
+      /** Items in hand, in the same order as the racer's `items`. */
+      items: ItemOffer[];
     }
   | { kind: 'espresso'; racer: RacerId; owner: string; dice: [number, number]; bonus: number }
   /** Campfire: keep or reroll the die. */
@@ -135,6 +154,10 @@ export interface RaceState {
   current: number;
   /** Cell keys with Clawd's mud. */
   mud: string[];
+  /** Cell keys with a Banana Peel. */
+  peels: string[];
+  /** The current racer already used an item this turn. */
+  itemUsed: boolean;
   remix: { by: RacerId } | null;
   /** Clover's Jinx: opponents' main moves are 2 shorter until Clover's next turn. */
   jinx: { by: RacerId } | null;
@@ -206,6 +229,8 @@ export interface FrameRacer {
   lane: Lane;
   tripped: boolean;
   place: number | null;
+  items: ItemId[];
+  shield: boolean;
 }
 
 /** One animation beat of a turn, replayed by every client. */
@@ -214,11 +239,14 @@ export interface Frame {
   tone: Tone;
   racers: FrameRacer[];
   mud: string[];
+  peels: string[];
   tiles: Record<string, Tile>;
   dice?: { racer: RacerId; values: number[] };
   focus?: RacerId;
   /** A power going off: shown as a big effect in the middle of the board. */
-  fx?: { racer: RacerId; ability: RacerId; name: string; trait?: boolean };
+  fx?: { racer: RacerId; ability: RacerId; name: string; trait?: boolean; item?: ItemId };
+  /** An item just picked up: it pops up over the racer's token. */
+  got?: { racer: RacerId; item: ItemId };
 }
 
 export type Action =
@@ -235,6 +263,8 @@ export type Action =
       /** Which way to go at a fork. */
       route?: Lane;
     }
+  /** Use a held item before rolling. `route` keeps the fork choice made so far. */
+  | { type: 'item'; index: number; target?: RacerId; route?: Lane }
   /** After seeing the die: use the after-roll power or not. */
   | { type: 'boost'; use: boolean }
   | { type: 'reroll'; again: boolean }

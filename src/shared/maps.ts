@@ -6,6 +6,8 @@
 export type Pool = 'material' | 'trap' | 'utility';
 
 export type TileKind =
+  // Every map
+  | 'mystery'
   // Classic Stadium
   | 'rock' | 'star' | 'arrow'
   // Zero-G Asteroid Belt
@@ -38,6 +40,8 @@ export interface Tile {
 export interface TileInfo { name: string; emoji: string; pool: Pool; text: string }
 
 export const TILE_INFO: Record<TileKind, TileInfo> = {
+  mystery: { name: 'Mystery Box', emoji: '🎁', pool: 'utility', text: 'Pass or stop here to grab a random item. You can hold 2.' },
+
   rock: { name: 'Rock', emoji: '🪨', pool: 'trap', text: 'Stop here and you trip.' },
   star: { name: 'Star', emoji: '⭐', pool: 'utility', text: 'Stop here for +1 point.' },
   arrow: { name: 'Arrow', emoji: '➡️', pool: 'material', text: 'Stop here to move the number shown.' },
@@ -232,7 +236,7 @@ export const MAPS: MapDef[] = ([] as Omit<MapDef, 'size'>[]).concat([
   {
     id: 'classic', name: 'Classic Stadium', theme: 'Stadium', emoji: '🏟️', spaces: 30, finish: 30,
     pace: 'The original oval: clean sprints and bramble chaos',
-    blurb: 'Races alternate between Sunnyside Sprint (a clean track) and Bramble Gauntlet (rocks, stars and arrows).',
+    blurb: 'Races alternate between Sunnyside Sprint (nothing but mystery boxes) and Bramble Gauntlet (rocks, stars and arrows).',
     pools: { material: ['arrow'], trap: ['rock'], utility: ['star'] },
     density: 0,
   },
@@ -371,6 +375,34 @@ export function classicTiles(raceNum: number): Record<string, Tile> {
  * 4. Roughly half the track stays neutral.
  */
 export function generateTiles(m: MapDef, raceNum: number, rng: Rng): Record<string, Tile> {
+  const tiles = mapTiles(m, raceNum, rng);
+  addMysteryBoxes(m, tiles, rng);
+  return tiles;
+}
+
+/** Mystery boxes on the main route, spread evenly from start to finish. */
+const BOXES = 4;
+
+/** Puts mystery boxes on plain spaces. The alternate route gets one too, so neither side of a fork misses out. */
+function addMysteryBoxes(m: MapDef, tiles: Record<string, Tile>, rng: Rng) {
+  const put = (lane: Lane, first: number, last: number) => {
+    const target = first + (last - first) * (0.3 + rng() * 0.4);
+    const slots: { key: string; off: number }[] = [];
+    for (let pos = first; pos <= last; pos++) {
+      const key = cellKey(m, pos, lane);
+      if (tiles[key]?.kind === 'wormhole' || (lane === 'main' && m.crossing?.includes(pos))) continue;
+      // Plain spaces first; a stretch with none gives up a tile.
+      slots.push({ key, off: Math.abs(pos - target) + (tiles[key] ? 100 : 0) });
+    }
+    slots.sort((a, b) => a.off - b.off);
+    if (slots.length) tiles[slots[0].key] = { kind: 'mystery' };
+  };
+  const lo = 3, span = (m.finish - 1 - lo) / BOXES;
+  for (let i = 0; i < BOXES; i++) put('main', Math.round(lo + i * span), Math.round(lo + (i + 1) * span) - 1);
+  if (m.alt) put('alt', m.alt.from + 1, m.alt.from + m.alt.len);
+}
+
+function mapTiles(m: MapDef, raceNum: number, rng: Rng): Record<string, Tile> {
   if (m.id === 'classic') return classicTiles(raceNum);
   const tiles: Record<string, Tile> = {};
   const a = m.alt;

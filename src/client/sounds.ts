@@ -6,6 +6,7 @@ import { sfxOut } from './music';
 import { STEP_MS, type Frame, type GameState } from '../shared/types';
 import { TILE_INFO, type TileKind } from '../shared/maps';
 import type { RacerId } from '../shared/racers';
+import type { ItemId } from '../shared/items';
 
 type Out = { c: AudioContext; dest: AudioNode };
 
@@ -448,7 +449,12 @@ const POWER: Record<RacerId, Sound> = {
   gavel: 'gavel', billy: 'zip', hoover: 'vacuum', domino: 'dominoes',
 };
 
+const ITEM: Record<ItemId, Sound> = {
+  skates: 'boost', peel: 'squelch', firework: 'boom', storm: 'zap', shield: 'bloop', wand: 'zwoop', ghost: 'sneak', jetpack: 'rocket',
+};
+
 const TILE: Partial<Record<TileKind, Sound>> = {
+  mystery: 'sparkle',
   // slippery / boost
   ice: 'slide', butter: 'slide', moonDust: 'slide', thruster: 'boost', solar: 'boost', jetStream: 'boost', bounce: 'boing',
   turtle: 'boost', fan: 'whirr', arrow: 'boost',
@@ -490,7 +496,7 @@ function tileSound(f: Frame): Sound | null {
 export function frameSounds(prev: Frame | null, f: Frame) {
   if (!sfxOut()) return;
   if (f.dice) play('dice', 0, f.dice.values.length);
-  if (f.fx) play(f.fx.trait ? 'sparkle' : POWER[f.fx.ability] ?? 'sparkle');
+  if (f.fx) play(f.fx.item ? ITEM[f.fx.item] : f.fx.trait ? 'sparkle' : POWER[f.fx.ability] ?? 'sparkle');
   const tile = tileSound(f);
   if (tile) play(tile);
 

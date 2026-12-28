@@ -1,7 +1,8 @@
 import type { RacerId } from './racers';
 import type { Rng } from './engine';
+import type { ItemId } from './items';
 import { MAPS } from './maps';
-import type { Action, GameState } from './types';
+import type { Action, GameState, ItemOffer } from './types';
 
 /** Rough strength ranking used by bots when drafting (higher = better). */
 const TIER: Partial<Record<RacerId, number>> = {
@@ -65,6 +66,8 @@ export function botAction(s: GameState, pid: string, rng: Rng): Action | null {
       const finishes = me.pos + p.boosted >= FINISH && me.pos + p.amount < FINISH;
       return { type: 'boost', use: finishes || gain >= 4 || (gain >= 3 && rng() < 0.6) || (gain >= 2 && me.pos >= FINISH - 10) };
     }
+    const item = pickItem(s, p.items, me.pos, rng);
+    if (item) return item;
     const a: Extract<Action, { type: 'roll' }> = { type: 'roll' };
     if (p.route) a.route = rng() < 0.6 ? 'alt' : 'main';
     const o = p.power;
@@ -101,6 +104,31 @@ export function botAction(s: GameState, pid: string, rng: Rng): Action | null {
     if (use) a.power = true;
     if (a.power && o.guess && !a.guess) a.guess = chance(0.5) ? 'even' : 'odd';
     return a;
+  }
+  return null;
+}
+
+/** How keen a bot is to use each item as soon as it can (0–1). */
+const ITEM_KEEN: Record<ItemId, number> = { skates: 0.6, peel: 0.6, firework: 0.6, storm: 0.7, shield: 0.8, wand: 0, ghost: 0.7, jetpack: 0.8 };
+
+function pickItem(s: GameState, items: ItemOffer[], pos: number, rng: Rng): Action | null {
+  const race = s.race!;
+  const usable = items.map((o, index) => ({ ...o, index })).filter((o) => o.ok);
+  // With both hands full (or the finish close) there's no point saving items.
+  const hurry = items.length >= 2 || pos >= race.finish - 10;
+  for (const o of usable) {
+    let keen = ITEM_KEEN[o.id];
+    if (o.id === 'wand') {
+      const gap = Math.min(...race.racers.filter((r) => r.place === null && r.pos > pos).map((r) => r.pos - pos));
+      keen = gap >= 3 ? 0.9 : 0.1;
+    } else if (hurry) keen = Math.max(keen, 0.9);
+    if (rng() >= keen) continue;
+    if (o.targets) {
+      // Steal from whoever is furthest ahead.
+      const target = [...o.targets].sort((x, y) => race.racers.find((r) => r.id === y)!.pos - race.racers.find((r) => r.id === x)!.pos)[0];
+      return { type: 'item', index: o.index, target };
+    }
+    return { type: 'item', index: o.index };
   }
   return null;
 }

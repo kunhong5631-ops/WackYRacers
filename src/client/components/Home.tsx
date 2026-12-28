@@ -1,3 +1,4 @@
+import { ITEMS, ITEM_IDS, MAX_ITEMS } from "../../shared/items";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { RACERS } from "../../shared/racers";
@@ -166,6 +167,20 @@ export function Rules() {
         ⚡ charges per race: you choose when to fire it, before your roll,
         instead of rolling, or after you see the die.
       </p>
+      <p>
+        <b className="font-display text-lg">Mystery boxes.</b> Pass or stop on
+        a box to grab a random item. You can hold {MAX_ITEMS}, and use one per
+        turn before you roll. Racers near the back find stronger items, and
+        leftovers are gone when the race ends.
+      </p>
+      <ul className="grid gap-1.5 text-[13px] sm:grid-cols-2">
+        {ITEM_IDS.map((id) => (
+          <li key={id} className="flex gap-2 rounded-xl border-2 border-ink/15 bg-white px-2 py-1.5">
+            <span aria-hidden className="text-xl leading-none">{ITEMS[id].emoji}</span>
+            <span><b>{ITEMS[id].name}.</b> {ITEMS[id].text}</span>
+          </li>
+        ))}
+      </ul>
       <p>
         <b className="font-display text-lg">Trip.</b> A tripped racer skips
         their next main move.
