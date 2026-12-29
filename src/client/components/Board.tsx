@@ -233,7 +233,7 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
             return (
               <g key={k} filter={mini ? undefined : 'url(#wr-shadow)'}>
                 <title>{`${info.name}: ${info.text}`}</title>
-                <TileGlyph t={t} x={c.c.x} y={c.c.y} s={w * (mini ? 0.9 : 1.04)} />
+                <TileGlyph t={t} x={c.c.x} y={c.c.y} s={w * (mini ? 0.9 : 1.04)} mapId={mapId} />
               </g>
             );
           }
@@ -495,7 +495,7 @@ export function TileKey({ mapId, tiles, all }: { mapId: MapId; tiles: Record<str
         const info = TILE_INFO[k];
         return (
           <div key={k} className="flex items-start gap-2 rounded-xl border-2 px-2 py-1.5" style={{ background: POOL_TINT[info.pool], borderColor: `${POOL_COLOR[info.pool]}55` }}>
-            <TileIcon kind={k} size={38} />
+            <TileIcon kind={k} size={38} mapId={mapId} />
             <div className="min-w-0 text-[12.5px] leading-snug">
               <b>{info.name}</b> <span className="text-[10px] font-extrabold tracking-wide uppercase" style={{ color: POOL_COLOR[info.pool] }}>{info.pool}</span>
               <div className="font-semibold text-ink/75">{info.text}</div>
