@@ -61,15 +61,6 @@ function Rock({ x, y, s }: { x: number; y: number; s: number }) {
 export function TileGlyph({ t, x, y, s }: { t: Tile; x: number; y: number; s: number }) {
   const info = TILE_INFO[t.kind];
   if (t.kind === 'star') return <Star x={x} y={y} s={s} />;
-  if (t.kind === 'mystery') {
-    return (
-      <g>
-        <rect x={x - s * 0.4} y={y - s * 0.4} width={s * 0.8} height={s * 0.8} rx={s * 0.16} fill="#9b7ad8" stroke="#2a2233" strokeWidth={s * 0.07} />
-        <rect x={x - s * 0.3} y={y - s * 0.3} width={s * 0.6} height={s * 0.6} rx={s * 0.1} fill="#ffc94a" stroke="#fffaf0" strokeWidth={s * 0.05} />
-        <text x={x} y={y + s * 0.2} textAnchor="middle" fontSize={s * 0.56} fill="#fffaf0" stroke="#2a2233" strokeWidth={s * 0.09} paintOrder="stroke" strokeLinejoin="round" fontFamily="var(--font-display)">?</text>
-      </g>
-    );
-  }
   if (t.kind === 'rock' || (t.kind === 'stalactite' && t.used)) return <Rock x={x} y={y} s={s} />;
   if (t.kind === 'arrow') {
     const n = t.n ?? 0, dir = n > 0 ? 1 : -1, w = s * 0.42;
