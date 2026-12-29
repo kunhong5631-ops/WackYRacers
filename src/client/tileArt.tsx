@@ -107,13 +107,13 @@ export function TileGlyph({ t, x, y, s, mapId }: { t: Tile; x: number; y: number
 }
 
 /** A tile picture for HTML (track key, vote cards). */
-export function TileIcon({ kind, size = 32, className, mapId }: { kind: TileKind; size?: number; className?: string; mapId?: MapId }) {
+export function TileIcon({ kind, size = 32, className, mapId, n }: { kind: TileKind; size?: number; className?: string; mapId?: MapId; n?: number }) {
   const img = mapTileArt(kind, mapId) ?? TILE_ART[kind];
   const info = TILE_INFO[kind];
-  if (img) return <img src={img} alt={info.name} title={info.name} width={size} height={size} className={clsx('shrink-0 object-contain', className)} draggable={false} />;
+  if (img) return <img src={img} alt={info.name} title={info.name} width={size} height={size} className={clsx('shrink-0 object-contain', kind === 'conveyor' && (n ?? 1) < 0 && '-scale-x-100', className)} draggable={false} />;
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className={clsx('shrink-0', className)} role="img" aria-label={info.name}>
-      <TileGlyph t={{ kind }} x={50} y={50} s={96} />
+      <TileGlyph t={{ kind, n }} x={50} y={50} s={96} />
     </svg>
   );
 }
