@@ -145,13 +145,22 @@ export function RacerCard({
         className,
       )}
     >
-      <div className="relative" style={{ background: r.color }}>
+      {/* The large card is wider than the square portrait, so its sides are filled by blowing up
+          the portrait's plain top-left corner. That way nothing is cropped. */}
+      <div
+        className="relative"
+        style={
+          large
+            ? { background: `${r.color} url(${portrait(id)}) 0 0 / 4000%` }
+            : { background: r.color }
+        }
+      >
         <img
           src={portrait(id)}
           alt={r.name}
           className={clsx(
-            "w-full object-cover",
-            compact || large ? "aspect-[4/3]" : "aspect-square",
+            "w-full",
+            large ? "aspect-[4/3] object-contain" : "aspect-square object-cover",
           )}
           decoding="async"
           draggable={false}
