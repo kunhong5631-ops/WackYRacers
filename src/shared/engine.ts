@@ -1428,7 +1428,7 @@ function doRoll(ctx: Ctx, r: RaceRacer, a: RollAction) {
   if (campfire) {
     race.lastDice = { racer: r.id, values: [roll] };
     frame(ctx, `🎲 ${L} rolls a ${roll}. 🔥 Keep it, or use the Campfire reroll?`, 'info', { dice: { racer: r.id, values: [roll] }, focus: r.id });
-    race.pending = { kind: 'reroll', racer: r.id, owner: r.owner, roll, bonus, tripAfter, cashing, guess, shake, spicy };
+    race.pending = { kind: 'reroll', racer: r.id, owner: r.owner, roll, bonus, tripAfter, cashing, guess, shake, spicy, striking: ctx.striker === r, sliding: ctx.domino === r };
     return;
   }
   continueRoll(ctx, r, roll, bonus, tripAfter, cashing, guess, shake, spicy);
@@ -1619,6 +1619,9 @@ export function applyAction(s: GameState, playerId: string, a: Action, rng: Rng)
           roll = d6(rng);
           frame(ctx, `🔥 ${label(race, r)} rerolls… ${roll}!`, 'power', { dice: { racer: r.id, values: [roll] }, focus: r.id });
         }
+        // The reroll is a new action, so switch the move's powers back on.
+        if (pend.striking) ctx.striker = r;
+        if (pend.sliding) ctx.domino = r;
         continueRoll(ctx, r, roll, pend.bonus, pend.tripAfter, pend.cashing, pend.guess, pend.shake, pend.spicy);
       } else if (a.type === 'boost') {
         if (pend.kind !== 'boost') throw new GameError('No power to use right now.');
