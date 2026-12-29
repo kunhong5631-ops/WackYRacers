@@ -155,4 +155,7 @@ export const RACER_BY_ID: Record<RacerId, RacerDef> = Object.fromEntries(
   RACERS.map((r) => [r.id, r]),
 ) as Record<RacerId, RacerDef>;
 
-export const portrait = (id: RacerId) => `/portraits/${id}.jpg`;
+/** Set by vite.config.ts from the portrait files. Only the client build has it. */
+declare const __PORTRAIT_VERSION__: string;
+
+export const portrait = (id: RacerId) => `/portraits/${id}.jpg?v=${__PORTRAIT_VERSION__}`;
