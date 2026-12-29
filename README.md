@@ -47,7 +47,7 @@ src/shared/bots.ts     ← bot AI
 src/server/index.ts    ← rooms, reconnects, Socket.IO, bot scheduling
 src/client/mapArt.ts   ← where each map's spaces are drawn
 src/client/            ← React UI (Home, Lobby, map Vote, Draft, Race board, results)
-public/portraits/      ← racer portraits cropped from roster.jpg and roster2.jpg
+public/portraits/      ← racer portraits, 512×512, one per racer id
 ```
 
 ## Board art
