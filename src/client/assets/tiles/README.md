@@ -4,8 +4,8 @@ Drop a picture named after the tile into this folder (`<tileKind>.png`, `.webp`,
 and the board, the track key and the vote cards use it automatically. A square image with a
 transparent background works best (about 256 × 256).
 
-`mystery.png` is the mystery box on every map. It, `jetStream`, `kelp`, `bubble`, `clam`, `jellyfish`, `geyser` and
-`chest` are the new hand-drawn icons. The other pictures were
+`mystery.png` is the mystery box on every map. It, `jetStream`, `kelp`, `bubble`, `clam`, `jellyfish`, `geyser`,
+`chest` and `turtle` are the new hand-drawn icons. The other pictures were
 cut out of the reference map art. Replace any of them by saving a new file with the same name.
 
 Tiles that still show a placeholder (no picture yet):
