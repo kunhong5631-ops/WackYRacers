@@ -76,7 +76,7 @@ export function TileGlyph({ t, x, y, s, mapId }: { t: Tile; x: number; y: number
       </g>
     );
   }
-  if (t.kind === 'ash') {
+  if (t.kind === 'ash' && !TILE_ART.ash) {
     return (
       <g>
         <rect x={x - s * 0.36} y={y - s * 0.36} width={s * 0.72} height={s * 0.72} rx={s * 0.1} fill="#9b9590" stroke="#2a2233" strokeWidth={s * 0.06} />
