@@ -14,16 +14,16 @@ Tiles that still show a placeholder (no picture yet):
 |---|---|
 | Zero-G Asteroid Belt | `starShard.png` |
 | Avalanche Ridge | `blizzard.png` |
-| Chaos Kitchen Counter | `pepper.png` |
 | Clockwork Carnival | `funhouse.png` |
 
 Every tile's file name is its key in `TILE_INFO` (src/shared/maps.ts).
 Ash, rock, star and arrow are drawn by the game itself.
 
 The Zero-G Asteroid Belt pictures are the new hand-drawn icons, not cut-outs from the reference art.
-So are the Avalanche Ridge pictures, except `scree`, which is still a cut-out.
+So are the Avalanche Ridge pictures, except `scree`, which is still a cut-out,
+and the Chaos Kitchen Counter pictures, except `honey` and `toaster`.
 
-To give one map its own version of a mystery box picture, add the map's id: `mystery-asteroid.png` is the space map's mystery box
-and `mystery-avalanche.png` is the glacier map's.
+To give one map its own version of a mystery box picture, add the map's id: `mystery-asteroid.png` is the space map's mystery box,
+`mystery-avalanche.png` is the glacier map's and `mystery-kitchen.png` is the kitchen map's.
 
 Preview your pictures on every board at http://localhost:5173/?gallery (dev server only).
