@@ -54,6 +54,7 @@ public/portraits/      ← racer portraits, 512×512, one per racer id
 
 - **Tile pictures:** `src/client/assets/tiles/<tileKind>.png`. They're picked up automatically, and tiles without one show a placeholder. See the README in that folder for the missing ones.
 - **Map backdrops (optional):** `src/client/assets/maps/<mapId>.png` replaces the drawn scenery. The track is still drawn on top.
+- **Space tabs:** hovering (or tapping) a space with an effect pops up a tab explaining it, styled per map. Logic is in `src/client/components/TileTip.tsx`; each map's look is the `.tip[data-map='<mapId>']` block in `src/client/index.css`.
 - **Preview:** run `npm run dev` and open http://localhost:5173/?gallery to see every board with a sample shuffle.
 
 ## Music

@@ -10,6 +10,7 @@ import { H, TITLE_BOX, W, artFor, drawnCells, locId, svgPath, type Box, type Cel
 import { MAP_ART, POOL_COLOR, POOL_TINT, TileGlyph, TileIcon } from '../tileArt';
 import { SceneFrame, Scenery } from './Scenery';
 import { PowerFx } from './PowerFx';
+import { HoverBoard } from './TileTip';
 import { Die, plain } from './ui';
 import type { View } from '../net';
 
@@ -112,10 +113,12 @@ function TitlePlaque({ mapId, subtitle }: { mapId: MapId; subtitle: string }) {
 // ───────────── the map ─────────────
 
 /** The map itself: scenery, the track and its tiles. Tokens and the HUD go in `children`. */
-export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: {
+export function TrackView({ mapId, tiles, mud = [], peels = [], mini, subtitle, children }: {
   mapId: MapId;
   tiles: Record<string, Tile>;
   mud?: string[];
+  /** Spaces with a Banana Peel. Board draws them; here they only show up in the space's tab. */
+  peels?: string[];
   /** Small preview (vote cards): no numbers, labels or banners. */
   mini?: boolean;
   /** Text on the title plaque's ribbon. */
@@ -171,7 +174,7 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
   const cellByKey = new Map(cells.map((c) => [keyOf(c), c]));
 
   return (
-    <div className="relative aspect-[16/9] w-full select-none">
+    <HoverBoard mapId={mapId} tiles={tiles} mud={mud} peels={peels} off={mini}>
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" role="img" aria-label={`${m.name} board`}>
         <defs>
           <filter id="wr-gray"><feColorMatrix type="saturate" values="0" /></filter>
@@ -229,10 +232,8 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
           }
           if (isFinish) return null;
           if (t) {
-            const info = TILE_INFO[t.kind];
             return (
               <g key={k} filter={mini ? undefined : 'url(#wr-shadow)'}>
-                <title>{`${info.name}: ${info.text}`}</title>
                 <TileGlyph t={t} x={c.c.x} y={c.c.y} s={w * (mini ? 0.9 : 1.04)} mapId={mapId} />
               </g>
             );
@@ -255,7 +256,6 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
           if (!c) return null;
           return (
             <g key={`mud${k}`}>
-              <title>Mud: lose 1 movement passing through, trip if you stop</title>
               <path d={`M${c.c.x - w * 0.32} ${c.c.y + w * 0.05} Q${c.c.x - w * 0.36} ${c.c.y - w * 0.28} ${c.c.x - w * 0.02} ${c.c.y - w * 0.26} Q${c.c.x + w * 0.36} ${c.c.y - w * 0.3} ${c.c.x + w * 0.32} ${c.c.y + w * 0.04} Q${c.c.x + w * 0.3} ${c.c.y + w * 0.3} ${c.c.x} ${c.c.y + w * 0.26} Q${c.c.x - w * 0.3} ${c.c.y + w * 0.3} ${c.c.x - w * 0.32} ${c.c.y + w * 0.05} Z`}
                 fill="#7a5230" stroke={INK} strokeWidth={3} opacity={0.95} />
               <circle cx={c.c.x - w * 0.1} cy={c.c.y - w * 0.08} r={w * 0.06} fill="#a37a52" />
@@ -285,7 +285,7 @@ export function TrackView({ mapId, tiles, mud = [], mini, subtitle, children }: 
         <SceneFrame mapId={mapId} />
       </svg>
       {children}
-    </div>
+    </HoverBoard>
   );
 }
 
@@ -423,7 +423,7 @@ export function Board({ s, v }: { s: GameState; v: View }) {
 
   return (
     <div ref={ref}>
-      <TrackView mapId={race.map} tiles={tiles} mud={mud} subtitle={subtitle}>
+      <TrackView mapId={race.map} tiles={tiles} mud={mud} peels={peels} subtitle={subtitle}>
         {racers.map((r) => {
           const rr = race.racers.find((x) => x.id === r.id)!;
           const owner = s.players.find((p) => p.id === rr.owner);
@@ -442,7 +442,7 @@ export function Board({ s, v }: { s: GameState; v: View }) {
           if (!c) return null;
           const size = art.width * 0.5;
           return (
-            <div key={`peel${k}`} title={`${ITEMS.peel.name}: passing over it costs 2 movement, stopping on it trips you`}
+            <div key={`peel${k}`}
               className="absolute z-[32] grid aspect-square -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-ink bg-cream leading-none"
               style={{ left: pctX(c.x + art.width * 0.32), top: pctY(c.y + art.width * 0.32), width: pctX(size), fontSize: (width * size * 0.62) / W }}>
               {ITEMS.peel.emoji}

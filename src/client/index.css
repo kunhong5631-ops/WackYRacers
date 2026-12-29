@@ -74,3 +74,103 @@
 .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #23203a33 transparent; }
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* ───────────── space tabs: what a board space does, dressed up for each map ───────────── */
+
+/* The card is the border and the body sits inside it, so clipped and masked shapes keep an outline. */
+.tip {
+  --edge: #23203a; --fg: #23203a; --name: #23203a; --status: #c23a2e; --arrow: var(--edge);
+  position: fixed; z-index: 45; pointer-events: none;
+  filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.4));
+  animation: tip-in 0.16s ease-out;
+}
+.tip[data-side='above'] { transform-origin: var(--ax) 100%; }
+.tip[data-side='below'] { transform-origin: var(--ax) 0; }
+@keyframes tip-in { from { opacity: 0; transform: scale(0.85); } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
+
+.tip-card { position: relative; padding: 3px; border-radius: 14px; background: var(--edge); }
+.tip-body { overflow: hidden; border-radius: 11px; background: #fffaf0; color: var(--fg); }
+.tip-icon { display: grid; width: 66px; flex: none; place-items: center; }
+.tip-text { min-width: 0; flex: 1; padding: 12px 12px 12px 4px; font-size: 13px; font-weight: 700; line-height: 18px; }
+.tip-name { font-family: var(--font-display); font-size: 18px; font-weight: 400; line-height: 20px; letter-spacing: 0.02em; color: var(--name); }
+.tip-pool { display: inline-block; margin: 3px 0; padding: 0 7px; border-radius: 99px; color: #23203a; font-size: 10px; font-weight: 800; line-height: 15px; letter-spacing: 0.06em; text-transform: uppercase; }
+.tip-status { margin-top: 3px; color: var(--status); font-weight: 800; }
+.tip-extra:not(:first-child) { border-top: 2px dashed color-mix(in srgb, var(--fg) 35%, transparent); }
+.tip-arrow { position: absolute; left: var(--ax); width: 18px; height: 18px; margin-left: -9px; background: var(--arrow); transform: rotate(45deg); }
+.tip[data-side='above'] .tip-arrow { bottom: -7px; }
+.tip[data-side='below'] .tip-arrow { top: -7px; }
+.tip-trim { position: absolute; left: 0; width: 100%; }
+
+.tip-glow { fill: none; stroke: #fff; stroke-width: 7; stroke-linejoin: round; }
+
+/* Zero-G Asteroid Belt: a ship's scanner */
+.tip[data-map='asteroid'] { --edge: #4fe3ff; --fg: #e2ecff; --name: #6cebff; --status: #ffd76a; }
+.tip[data-map='asteroid'] :is(.tip-card, .tip-body) { border-radius: 0; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+.tip[data-map='asteroid'] .tip-body {
+  background:
+    repeating-linear-gradient(rgb(79 227 255 / 0.07) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 88% 22%, #fff 1.2px, transparent 1.6px), radial-gradient(circle at 72% 86%, #fff 1px, transparent 1.4px),
+    radial-gradient(circle at 8% 84%, #ffe28a 1.3px, transparent 1.7px), radial-gradient(circle at 96% 60%, #ffe28a 1px, transparent 1.4px),
+    linear-gradient(135deg, #131640, #2f1f5e);
+}
+.tip[data-map='asteroid'] .tip-icon { background: radial-gradient(circle, rgb(79 227 255 / 0.28) 0 26px, transparent 27px); }
+.tip-glow[data-map='asteroid'] { stroke: #4fe3ff; }
+
+/* Avalanche Ridge: a slab of ice under fresh snow */
+.tip[data-map='avalanche'] { --name: #1c5c94; }
+.tip[data-map='avalanche'] .tip-body { padding-top: 8px; background: linear-gradient(115deg, transparent 58%, rgb(255 255 255 / 0.7) 58% 66%, transparent 66% 70%, rgb(255 255 255 / 0.5) 70% 73%, transparent 73%), linear-gradient(#f4fbff, #b9dff7); }
+.tip-glow[data-map='avalanche'] { stroke: #8fd8ff; }
+
+/* Chaos Kitchen Counter: a recipe card taped to the counter */
+.tip[data-map='kitchen'] { --name: #b3271e; }
+.tip[data-map='kitchen'] :is(.tip-card, .tip-body) { border-radius: 4px; }
+.tip[data-map='kitchen'] .tip-card { transform: rotate(-1.2deg); }
+.tip[data-map='kitchen'] .tip-body {
+  padding-top: 8px;
+  background:
+    repeating-conic-gradient(#e8453c 0 25%, #fbc9c2 0 50%) 0 0 / 12px 12px repeat-x,
+    repeating-linear-gradient(transparent 0 17px, #cfe0ee 17px 18px) 0 20px,
+    #fffdf4;
+}
+.tip-tape { position: absolute; top: -9px; left: calc(50% - 34px); width: 68px; height: 20px; background: rgb(255 226 140 / 0.92); border: 1.5px solid rgb(35 32 58 / 0.35); transform: rotate(2deg); }
+.tip-glow[data-map='kitchen'] { stroke: #e8453c; }
+
+/* Coral Reef Rapids: a pocket of sea water */
+.tip[data-map='reef'] { --fg: #f0fdff; --name: #fff1a8; --status: #ffd9a0; }
+.tip[data-map='reef'] .tip-card { border-radius: 30px 30px 30px 12px; }
+.tip[data-map='reef'] .tip-body {
+  border-radius: 27px 27px 27px 9px;
+  background: radial-gradient(ellipse at 20% 0, rgb(255 255 255 / 0.28), transparent 55%), linear-gradient(#0f7f94, #0b4b78);
+}
+.tip[data-map='reef'] .tip-name { padding-right: 34px; }
+.tip-glow[data-map='reef'] { stroke: #fff1a8; }
+
+/* Clockwork Carnival: an admission ticket with a tear-off stub */
+.tip[data-map='carnival'] { --name: #7b2fa0; }
+.tip[data-map='carnival'] :is(.tip-card, .tip-body) { --r: 9px; border-radius: 4px; mask: radial-gradient(circle at 0 58%, transparent var(--r), #000 calc(var(--r) + 0.5px)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 58%, transparent var(--r), #000 calc(var(--r) + 0.5px)) right / 51% 100% no-repeat; }
+.tip[data-map='carnival'] .tip-body { --r: 10px; padding-top: 8px; background: #ffedb8; }
+.tip[data-map='carnival'] .tip-body > .flex { margin-top: -8px; padding-top: 8px; }
+.tip[data-map='carnival'] .tip-icon { margin-top: -8px; padding-top: 8px; background: #ffc94a; border-right: 3px dashed #23203a; }
+.tip[data-map='carnival'] .tip-text { padding: 12px 18px 12px 12px; }
+.tip-glow[data-map='carnival'] { stroke: #ffc94a; }
+
+/* Magma Foundry: a riveted iron plate, still hot at the edges */
+.tip[data-map='foundry'] { --edge: #ff7a1f; --fg: #f6ece2; --name: #ffb347; --status: #ffd76a; }
+.tip[data-map='foundry'] .tip-card { border-radius: 6px; background: linear-gradient(120deg, #ffd23f, #ff6a1a 35%, #c9260f 65%, #ffa62e); box-shadow: 0 0 14px rgb(255 106 26 / 0.75); }
+.tip[data-map='foundry'] .tip-body {
+  border-radius: 4px; padding: 4px 4px 12px;
+  background:
+    repeating-linear-gradient(-45deg, #f5c133 0 9px, #23203a 9px 18px) bottom / 100% 8px no-repeat,
+    radial-gradient(circle at 9px 9px, #a9a4a0 3px, #1d1a1c 3.5px 4.5px, transparent 5px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #a9a4a0 3px, #1d1a1c 3.5px 4.5px, transparent 5px),
+    linear-gradient(#4b4549, #2b2629);
+}
+.tip-glow[data-map='foundry'] { stroke: #ffa62e; }
+
+/* Classic Stadium: the scoreboard */
+.tip[data-map='classic'] { --fg: #f2ffe9; --name: #ffd23f; --status: #ffd23f; }
+.tip[data-map='classic'] .tip-card { padding: 4px; border-radius: 8px; }
+.tip[data-map='classic'] .tip-body { border: 3px solid #fffaf0; border-radius: 5px; background: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.4px) 0 0 / 6px 6px, #1f5a35; }
+.tip-glow[data-map='classic'] { stroke: #ffd23f; }
+.tip[data-map='foundry'] .tip-icon { background: radial-gradient(circle, rgb(255 190 120 / 0.45) 0 14px, transparent 30px); }
