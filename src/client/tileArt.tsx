@@ -12,6 +12,8 @@ const byName = (files: Record<string, string>) =>
   Object.fromEntries(Object.entries(files).map(([path, url]) => [path.split('/').pop()!.replace(/\.[^.]+$/, ''), url]));
 
 export const TILE_ART = byName(tileFiles) as Partial<Record<TileKind, string>>;
+/** A map's own version of a tile picture, saved as `<tileKind>-<mapId>.png`. */
+const mapTileArt = (kind: TileKind, mapId?: MapId) => (mapId ? (TILE_ART as Record<string, string>)[`${kind}-${mapId}`] : undefined);
 export const MAP_ART = byName(mapFiles) as Partial<Record<MapId, string>>;
 
 export const POOL_COLOR: Record<Pool, string> = { material: '#3d8fd8', trap: '#e8453c', utility: '#4caf50' };
@@ -58,8 +60,10 @@ function Rock({ x, y, s }: { x: number; y: number; s: number }) {
 }
 
 /** A tile drawn inside the board's SVG, centred on (x, y) and `s` wide. */
-export function TileGlyph({ t, x, y, s }: { t: Tile; x: number; y: number; s: number }) {
+export function TileGlyph({ t, x, y, s, mapId }: { t: Tile; x: number; y: number; s: number; mapId?: MapId }) {
   const info = TILE_INFO[t.kind];
+  const own = mapTileArt(t.kind, mapId);
+  if (own) return <image href={own} x={x - s / 2} y={y - s / 2} width={s} height={s} preserveAspectRatio="xMidYMid meet" />;
   if (t.kind === 'star') return <Star x={x} y={y} s={s} />;
   if (t.kind === 'mystery') {
     return (
@@ -112,8 +116,8 @@ export function TileGlyph({ t, x, y, s }: { t: Tile; x: number; y: number; s: nu
 }
 
 /** A tile picture for HTML (track key, vote cards). */
-export function TileIcon({ kind, size = 32, className }: { kind: TileKind; size?: number; className?: string }) {
-  const img = TILE_ART[kind];
+export function TileIcon({ kind, size = 32, className, mapId }: { kind: TileKind; size?: number; className?: string; mapId?: MapId }) {
+  const img = mapTileArt(kind, mapId) ?? TILE_ART[kind];
   const info = TILE_INFO[kind];
   if (img) return <img src={img} alt={info.name} title={info.name} width={size} height={size} className={clsx('shrink-0 object-contain', className)} draggable={false} />;
   return (

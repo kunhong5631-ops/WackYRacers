@@ -21,4 +21,6 @@ Ash, rock, star and arrow are drawn by the game itself.
 
 The Zero-G Asteroid Belt pictures are the new hand-drawn icons, not cut-outs from the reference art.
 
+To give one map its own version of a mystery box picture, add the map's id: `mystery-asteroid.png` is the space map's mystery box.
+
 Preview your pictures on every board at http://localhost:5173/?gallery (dev server only).
